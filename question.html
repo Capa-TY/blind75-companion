@@ -1,0 +1,798 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>題頁 | Blind 75 陪練系統</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/dracula.min.css">
+</head>
+<body class="question-page">
+
+  <!-- ===== 頂部導覽列 ===== -->
+  <nav class="navbar">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">⚡</span>
+      <span class="brand-name">Blind 75 <em>陪練系統</em></span>
+    </a>
+    <a class="back-link" href="index.html">← 返回進度總覽</a>
+    <button class="settings-btn" id="settings-btn" title="AI 夥伴設定" aria-label="AI 夥伴設定">⚙️</button>
+    <div class="nav-progress" aria-label="整體解題進度">
+      <div class="progress-track">
+        <div class="progress-fill" id="nav-progress-fill"></div>
+      </div>
+      <span class="nav-progress-text" id="nav-progress-text"></span>
+    </div>
+  </nav>
+
+  <!-- ===== 雙面板排版：左題目 / 右夥伴與檢討室 ===== -->
+  <main class="question-layout">
+
+    <!-- 左側面板 (Question Panel)：計時器、題目、Code Sandbox -->
+    <section class="panel question-panel" id="question-panel" aria-label="題目面板">
+
+      <!-- 面試倒數計時器控制列 -->
+      <div class="timer-bar" id="timer-bar">
+        <span class="timer-label">面試倒數</span>
+        <span class="timer-display" id="timer-display" role="timer" aria-live="off">25:00</span>
+        <div class="timer-controls">
+          <button class="timer-btn" id="timer-start">▶ Start</button>
+          <button class="timer-btn" id="timer-pause">⏸ Pause</button>
+          <button class="timer-btn" id="timer-reset">⟲ Reset</button>
+        </div>
+        <select class="timer-preset" id="timer-preset" aria-label="時間preset">
+          <option value="900">15 分鐘</option>
+          <option value="1500" selected>25 分鐘</option>
+          <option value="2400">40 分鐘</option>
+        </select>
+      </div>
+
+      <header class="panel-header">
+        <span class="diff-pill" id="q-diff" hidden></span>
+        <h1 class="question-title" id="q-title">載入中…</h1>
+        <span class="topic-chip" id="q-topic" hidden></span>
+      </header>
+
+      <section id="question-content">
+        <p class="q-loading">讀取題目資料中…（請確認 assets/data/questions.js 存在）</p>
+      </section>
+
+      <!-- Code Sandbox：Python／Pyodide 編輯器＋本地測資判題 -->
+      <section class="code-area" id="code-area" aria-label="Code Sandbox">
+        <header class="code-head">
+          <strong>⌨️ Code Sandbox</strong>
+          <span class="code-lang">Python 3</span>
+          <span class="draft-state" id="draft-state" aria-live="polite"></span>
+          <div class="code-actions">
+            <button class="clear-btn" id="clear-code-btn">清空</button>
+            <button class="run-btn" id="run-btn">▶ 執行測資</button>
+          </div>
+        </header>
+        <div id="editor-host"><textarea id="code-editor" spellcheck="false" placeholder="def solution(...):&#10;    pass" aria-label="程式碼編輯器"></textarea></div>
+        <div class="test-results" id="test-results" aria-live="polite"></div>
+      </section>
+    </section>
+
+    <!-- 右側面板 (Companion & Review Panel)：夥伴對話、錄影檢討 -->
+    <aside class="panel companion-panel" id="companion-panel" aria-label="夥伴與檢討面板">
+      <header class="panel-header companion-head">
+        <div class="companion-avatar" aria-hidden="true">🤖</div>
+        <div class="companion-meta">
+          <strong>陪練夥伴・Bit</strong>
+          <span class="companion-status">只引導，不給解答</span>
+        </div>
+        <button class="chat-clear-btn" id="chat-clear-btn" title="清空聊天室（提示進度一併重置）" aria-label="清空聊天室">🧹</button>
+      </header>
+
+      <div class="chat-log" id="chat-log" aria-live="polite"></div>
+
+      <div class="hint-controls">
+        <button class="hint-btn" id="hint-btn">💡 取得提示（第 1 級）</button>
+      </div>
+
+      <form class="chat-input-row" id="ask-form" autocomplete="off">
+        <input type="text" id="ask-input" placeholder="跟夥伴說你的思路，請他反問你…">
+        <button type="submit">送出</button>
+      </form>
+
+      <!-- 解題錄影檢討室（Feynman Technique / WebRTC） -->
+      <section class="review-room" id="review-room" aria-label="解題錄影檢討室">
+        <header class="review-head">
+          🎥 解題錄影檢討室 <span>Feynman Technique</span>
+        </header>
+        <video id="record-preview" autoplay muted playsinline></video>
+        <div class="review-controls">
+          <button class="record-btn" id="record-btn">● 開始錄影</button>
+          <a class="download-btn" id="download-btn" hidden>⬇ 下載錄影</a>
+        </div>
+        <p class="review-hint">
+          錄下你「說明解題思路」的過程，事後回看檢查邏輯漏洞。需要攝影機／麥克風權限，
+          且僅在 https 或 http://localhost 下可用。
+        </p>
+      </section>
+
+      <footer class="panel-footer">
+        <button class="solve-btn" id="solve-btn">✓ 我解出來了！</button>
+      </footer>
+    </aside>
+
+  </main>
+
+  <!-- ===== AI 夥伴設定（OpenRouter） ===== -->
+  <div class="modal-backdrop" id="settings-modal" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-label="AI 夥伴設定">
+      <header class="modal-head">
+        <strong>⚙️ AI 夥伴設定</strong>
+        <button class="modal-close" id="settings-close" aria-label="關閉">✕</button>
+      </header>
+      <p class="modal-hint">
+        串接 <a href="https://openrouter.ai" target="_blank" rel="noopener noreferrer">OpenRouter</a>
+        後，夥伴可進行對話式引導（免費模型在模型清單加 <code>:free</code>）。
+        金鑰只存在此瀏覽器的 localStorage，不會上傳到任何地方；
+        不設定也不影響其他功能（三層靜態提示、Code Sandbox、錄影）。
+      </p>
+      <label>API Key
+        <input type="password" id="or-key" placeholder="sk-or-v1-…" autocomplete="off">
+      </label>
+      <label class="checkbox-row"><input type="checkbox" id="or-show">顯示 API Key</label>
+      <label>Model
+        <input type="text" id="or-model" placeholder="baidu/ernie-5.5-flash-preview:free" autocomplete="off">
+      </label>
+      <footer class="modal-actions">
+        <button class="ghost-btn" id="or-clear">清除設定</button>
+        <button class="primary-btn" id="or-save">儲存</button>
+      </footer>
+      <p class="modal-status" id="settings-status"></p>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/python/python.min.js"></script>
+  <script src="assets/data/questions.js"></script>
+  <script>
+    const PROBLEM = (() => {
+      const id = Number(new URLSearchParams(location.search).get("id"));
+      return BLIND_75.find((q) => q.id === id) || null;
+    })();
+    const isOnline = PROBLEM && Boolean(PROBLEM.description);
+    const STORAGE_KEY = "blind75_solved";
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) =>
+        ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    /* ---------- 左側：題目內容渲染 ---------- */
+    function renderHeader(q) {
+      const diffEl = document.getElementById("q-diff");
+      const topicEl = document.getElementById("q-topic");
+      document.getElementById("q-title").textContent = `${q.id}. ${q.title}`;
+      diffEl.textContent = q.diff;
+      diffEl.classList.add(q.diff.toLowerCase());
+      diffEl.hidden = false;
+      topicEl.textContent = q.topic;
+      topicEl.hidden = false;
+    }
+
+    function renderProblem() {
+      const content = document.getElementById("question-content");
+      if (!PROBLEM) {
+        document.title = "找不到題目 | Blind 75 陪練系統";
+        document.getElementById("q-title").textContent = "找不到這道題";
+        content.innerHTML = `<p class="q-pending">URL 的 ?id= 對應不到題庫，<a href="index.html">回進度總覽</a>看看。</p>`;
+        return;
+      }
+      if (!isOnline) {
+        document.title = `未上線：${PROBLEM.title} | Blind 75 陪練系統`;
+        renderHeader(PROBLEM);
+        content.innerHTML = `
+          <p class="q-pending">
+            🚧 <strong>${escapeHtml(PROBLEM.title)}</strong> 還沒上線！<br>
+            題目本體尚未寫入 assets/data/questions.js。<br>
+            先到 <a href="https://leetcode.com/problems/${PROBLEM.slug}/" target="_blank" rel="noopener noreferrer">LeetCode 原題</a>
+            練習，完成後仍可靠右下按鈕記分。
+          </p>`;
+        return;
+      }
+      document.title = `${PROBLEM.id}. ${PROBLEM.title} | Blind 75 陪練系統`;
+      renderHeader(PROBLEM);
+      content.innerHTML =
+        `<h2>題目描述</h2><p>${escapeHtml(PROBLEM.description)}</p>` +
+        PROBLEM.examples.map((ex, i) =>
+          `<h2>範例${PROBLEM.examples.length > 1 ? " " + (i + 1) : ""}</h2>
+           <div class="example"><pre><code>${escapeHtml(ex)}</code></pre></div>`).join("") +
+        `<h2>限制</h2><ul>${PROBLEM.constraints.map((c) => `<li>${escapeHtml(c)}</li>`).join("")}</ul>` +
+        `<a class="lc-link" href="https://leetcode.com/problems/${PROBLEM.slug}/" target="_blank" rel="noopener noreferrer">在 LeetCode 開啟原題 ↗</a>`;
+    }
+
+    /* ---------- 夥伴對話（氣泡與歷史） ---------- */
+    const chatLog = document.getElementById("chat-log");
+    const hintBtn = document.getElementById("hint-btn");
+    const solveBtn = document.getElementById("solve-btn");
+    const askForm = document.getElementById("ask-form");
+    const askInput = document.getElementById("ask-input");
+    const CHAT_KEY = `blind75_chat_${PROBLEM ? PROBLEM.id : "none"}`;
+    let revealed = 0;
+    let chatHistory = [];
+    try { chatHistory = JSON.parse(localStorage.getItem(CHAT_KEY) || "[]"); } catch { chatHistory = []; }
+
+    function bubble(html, extraClass, isUser) {
+      const row = document.createElement("div");
+      row.className = "chat-row" + (isUser ? " user" : "");
+      row.innerHTML = `<div class="chat-bubble ${isUser ? "user" : ""} ${extraClass || ""}">${html}</div>`;
+      chatLog.appendChild(row);
+      chatLog.scrollTop = chatLog.scrollHeight;
+      return row;
+    }
+
+    function rememberMessage(role, content) {
+      chatHistory.push({ role, content });
+      chatHistory = chatHistory.slice(-30);
+      localStorage.setItem(CHAT_KEY, JSON.stringify(chatHistory));
+    }
+
+    function restoreHistory() {
+      chatHistory.forEach((m) => bubble(escapeHtml(m.content), null, m.role === "user"));
+    }
+
+    /* ---------- 三層靜態提示（保底） ---------- */
+    const TYPE_LABEL = {
+      "concept":   "💡 概念方向",
+      "logic":     "🧠 邏輯引導",
+      "code-hint": "⌨️ 程式碼提醒"
+    };
+    const hints = (PROBLEM && PROBLEM.hints) || [];
+
+    function revealHint() {
+      if (revealed >= hints.length) return;
+      const h = hints[revealed];
+      bubble(
+        `<span class="hint-tag level-${h.level}">Level ${h.level}・${TYPE_LABEL[h.type]}</span>${escapeHtml(h.message)}`,
+        `hint-card level-${h.level}`
+      );
+      revealed += 1;
+      if (revealed >= hints.length) {
+        hintBtn.disabled = true;
+        hintBtn.textContent = "提示已達上限，去實作吧！";
+        bubble("三層提示都用完了，現在動手寫看看！真的很卡再去看官方解答，那不是丟臉，是策略。");
+      } else {
+        hintBtn.textContent = `💡 取得提示（第 ${revealed + 1} 級）`;
+      }
+    }
+
+    hintBtn.addEventListener("click", revealHint);
+
+    solveBtn.addEventListener("click", () => {
+      if (!PROBLEM) return;
+      const solved = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (solved.has(PROBLEM.id)) {
+        bubble("這題早就標記完成了，去挑戰下一題吧！ 💪");
+      } else {
+        solved.add(PROBLEM.id);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...solved]));
+        solveBtn.classList.add("done");
+        solveBtn.textContent = "✓ 已完成";
+        bubble(`太厲害了！<strong>${escapeHtml(PROBLEM.title)}</strong> 已記進你的進度表 🎉 記得回進度總覽看看徽章解鎖了沒！`);
+      }
+    });
+
+    /* ---------- 面試倒數計時器 ---------- */
+    const timerBar = document.getElementById("timer-bar");
+    const timerDisplay = document.getElementById("timer-display");
+    const timerPreset = document.getElementById("timer-preset");
+    let timeLeft = Number(timerPreset.value);
+    let timerId = null;
+
+    function renderTime() {
+      const abs = Math.abs(timeLeft);
+      const mm = String(Math.floor(abs / 60)).padStart(2, "0");
+      const ss = String(abs % 60).padStart(2, "0");
+      timerDisplay.textContent = `${timeLeft < 0 ? "-" : ""}${mm}:${ss}`;
+      timerBar.classList.toggle("overtime", timeLeft <= 0);
+      timerBar.classList.toggle("warning", timeLeft > 0 && timeLeft <= 300);
+    }
+
+    function timerTick() {
+      timeLeft -= 1;
+      renderTime();
+      if (timeLeft === 0) {
+        clearInterval(timerId);
+        timerId = null;
+        bubble("面試時間到！正式面試中現在該收尾了──快速對一下提示、整理思路，別戀戰。");
+      }
+    }
+
+    function timerStop() {
+      clearInterval(timerId);
+      timerId = null;
+    }
+
+    document.getElementById("timer-start").addEventListener("click", () => {
+      if (timerId || timeLeft <= 0) return;
+      timerId = setInterval(timerTick, 1000);
+    });
+    document.getElementById("timer-pause").addEventListener("click", timerStop);
+    document.getElementById("timer-reset").addEventListener("click", () => {
+      timerStop();
+      timeLeft = Number(timerPreset.value);
+      renderTime();
+    });
+    timerPreset.addEventListener("change", () => {
+      timerStop();
+      timeLeft = Number(timerPreset.value);
+      renderTime();
+    });
+    renderTime();
+
+    /* ---------- Code Sandbox（Python／Pyodide Worker 判題） ---------- */
+    const PYODIDE_VERSION = "0.26.4";
+    const PYODIDE_BASE = `https://cdn.jsdelivr.net/pyodide/v${PYODIDE_VERSION}/full/`;
+    const draftState = document.getElementById("draft-state");
+    const testResults = document.getElementById("test-results");
+    const runBtn = document.getElementById("run-btn");
+    const clearBtn = document.getElementById("clear-code-btn");
+    const DRAFT_KEY = `blind75_draft_${PROBLEM ? PROBLEM.id : "none"}`;
+    let cm = null;
+
+    function initEditor() {
+      const ta = document.getElementById("code-editor");
+      const initial = localStorage.getItem(DRAFT_KEY)
+        ?? (PROBLEM && PROBLEM.starter ? PROBLEM.starter : "");
+      if (typeof CodeMirror !== "undefined") {
+        cm = CodeMirror.fromTextArea(ta, {
+          mode: "python", theme: "dracula", lineNumbers: true,
+          indentUnit: 4, tabSize: 4, indentWithTabs: false, lineWrapping: false
+        });
+        cm.setValue(initial);
+        cm.on("change", debounce(saveDraft, 600));
+      } else {
+        ta.value = initial;
+        ta.addEventListener("input", debounce(saveDraft, 600));
+      }
+    }
+
+    function getCode() {
+      return cm ? cm.getValue() : document.getElementById("code-editor").value;
+    }
+
+    function saveDraft() {
+      if (!PROBLEM) return;
+      localStorage.setItem(DRAFT_KEY, getCode());
+      const t = new Date();
+      draftState.textContent = `已存草稿 ${String(t.getHours()).padStart(2, "0")}:${String(t.getMinutes()).padStart(2, "0")}`;
+    }
+
+    function debounce(fn, ms) {
+      let id;
+      return (...a) => { clearTimeout(id); id = setTimeout(() => fn(...a), ms); };
+    }
+
+    clearBtn.addEventListener("click", () => {
+      if (!confirm("確定清空目前程式碼？（草稿也會一併清除）")) return;
+      localStorage.removeItem(DRAFT_KEY);
+      if (cm) cm.setValue(""); else document.getElementById("code-editor").value = "";
+      draftState.textContent = "";
+      testResults.innerHTML = "";
+    });
+
+    /* Pyodide 常駐於 Web Worker：死迴圈由主執行緒 timeout terminate，不凍結頁面 */
+    let pyWorker = null;
+    let pyLoaded = false;
+    const pyPending = {};
+    let pyCaseSeq = 0;
+
+    function pyodideWorkerSource() {
+      return `
+        let pyodideReady = null;
+        function boot() {
+          if (!pyodideReady) {
+            importScripts("${PYODIDE_BASE}pyodide.js");
+            pyodideReady = loadPyodide({ indexURL: "${PYODIDE_BASE}" });
+          }
+          return pyodideReady;
+        }
+        self.onmessage = async (e) => {
+          const msg = e.data;
+          try {
+            if (msg.type === "load") {
+              await boot();
+              self.postMessage({ type: "loaded" });
+              return;
+            }
+            if (msg.type === "run") {
+              const py = await boot();
+              py.globals.set("__args_json", JSON.stringify(msg.args));
+              const t0 = performance.now();
+              const result = py.runPython(
+                "import json\\n" +
+                msg.code + "\\n\\n" +
+                "_b77_result_ = " + msg.fn + "(*json.loads(__args_json))\\n" +
+                "json.dumps(_b77_result_, separators=(',',':'))"
+              );
+              self.postMessage({ type: "result", id: msg.id, ok: true, result, ms: performance.now() - t0 });
+              return;
+            }
+          } catch (err) {
+            self.postMessage({ type: "result", id: msg.id, ok: false, error: String((err && err.message) || err) });
+          }
+        };`;
+    }
+
+    function pyEngineFail(message) {
+      if (pyWorker) pyWorker.terminate();
+      pyWorker = null;
+      pyLoaded = false;
+      Object.values(pyPending).forEach((p) => p.reject(new Error(message)));
+    }
+
+    function ensurePyEngine() {
+      if (pyLoaded && pyWorker) return Promise.resolve();
+      return new Promise((resolve, reject) => {
+        if (pyWorker) pyWorker.terminate();
+        pyWorker = new Worker(URL.createObjectURL(new Blob([pyodideWorkerSource()], { type: "text/javascript" })));
+        pyLoaded = false;
+        pyWorker.onmessage = (m) => {
+          const d = m.data;
+          if (d.type === "loaded") {
+            pyLoaded = true;
+            const p = pyPending.load;
+            delete pyPending.load;
+            if (p) p.resolve();
+            return;
+          }
+          if (d.type === "result") {
+            const p = pyPending[d.id];
+            delete pyPending[d.id];
+            if (p) p.resolve(d);
+          }
+        };
+        pyWorker.onerror = (e) => {
+          pyEngineFail("Python 引擎錯誤：" + e.message);
+          reject(new Error("Python 引擎錯誤"));
+        };
+        const loadTimer = setTimeout(() => {
+          pyEngineFail("引擎載入逾時（60 秒），請確認網路可連到 cdn.jsdelivr.net");
+          reject(new Error("引擎載入逾時"));
+        }, 60000);
+        pyPending.load = {
+          resolve: () => { clearTimeout(loadTimer); resolve(); },
+          reject: (err) => { clearTimeout(loadTimer); reject(err); }
+        };
+        pyWorker.postMessage({ type: "load" });
+      });
+    }
+
+    function runPyCase(code, fnName, args, timeoutMs) {
+      return new Promise((resolve) => {
+        const id = ++pyCaseSeq;
+        const timer = setTimeout(() => {
+          pyEngineFail(`執行逾時 ${timeoutMs}ms（可能有死迴圈），引擎已重設`);
+          resolve({ ok: false, error: `執行逾時 ${timeoutMs}ms（可能有死迴圈），下次執行會重新載入引擎` });
+        }, timeoutMs);
+        pyPending[id] = {
+          resolve: (d) => { clearTimeout(timer); resolve(d); },
+          reject: (err) => { clearTimeout(timer); resolve({ ok: false, error: err.message }); }
+        };
+        pyWorker.postMessage({ type: "run", id, code, fn: fnName, args });
+      });
+    }
+
+    function caseLabel(args) {
+      return args.map((a) => JSON.stringify(a)).join(", ");
+    }
+
+    runBtn.addEventListener("click", async () => {
+      if (!PROBLEM || !PROBLEM.runner) {
+        bubble("這題還沒綁測資（runner），Sandbox 先當作你的思考草稿區吧。");
+        return;
+      }
+      runBtn.disabled = true;
+      testResults.innerHTML = "";
+      runBtn.textContent = "載入 Python 引擎…";
+      try {
+        await ensurePyEngine();
+      } catch (err) {
+        testResults.innerHTML = `<div class="test-row fail">✘ Python 引擎載入失敗：${escapeHtml(err.message)}<br>首次執行需從 CDN 下載約 10MB（之後走瀏覽器快取），請檢查網路再試。</div>`;
+        runBtn.disabled = false;
+        runBtn.textContent = "▶ 執行測資";
+        return;
+      }
+      runBtn.textContent = "執行中…";
+      const code = getCode();
+      let passCount = 0;
+      for (let i = 0; i < PROBLEM.runner.cases.length; i++) {
+        const c = PROBLEM.runner.cases[i];
+        const r = await runPyCase(code, PROBLEM.runner.fn, c.args, 5000);
+        const ok = r.ok && r.result === c.expect;
+        if (ok) passCount += 1;
+        const row = document.createElement("div");
+        row.className = "test-row " + (ok ? "pass" : "fail");
+        row.textContent = ok
+          ? `✔ 測資 ${i + 1}  輸入 ${caseLabel(c.args)} → ${r.result}（${r.ms.toFixed(1)}ms）`
+          : `✘ 測資 ${i + 1}  輸入 ${caseLabel(c.args)}  預期 ${c.expect}  ${r.ok ? `得到 ${r.result}` : "錯誤：" + String(r.error).slice(0, 300)}`;
+        testResults.appendChild(row);
+      }
+      const allOk = passCount === PROBLEM.runner.cases.length;
+      const banner = document.createElement("div");
+      banner.className = "test-banner" + (allOk ? " ok" : "");
+      banner.textContent = allOk
+        ? `🎉 ${passCount} / ${PROBLEM.runner.cases.length} 全數通過！`
+        : `${passCount} / ${PROBLEM.runner.cases.length} 通過，對照左測資找邊界情況。`;
+      testResults.appendChild(banner);
+      if (allOk) bubble("測資全過！思路整理進錄影室講一遍，再按「我解出來了」大功告成 🎉");
+      runBtn.disabled = false;
+      runBtn.textContent = "▶ 執行測資";
+    });
+
+    /* ---------- AI 夥伴：設定 + OpenRouter 對話 ---------- */
+    const SETTINGS_KEY = "blind75_ai_settings";
+    const DEFAULT_MODEL = "baidu/ernie-5.5-flash-preview:free";
+    const settingsModal = document.getElementById("settings-modal");
+    const settingsBtn = document.getElementById("settings-btn");
+    const keyInput = document.getElementById("or-key");
+    const modelInput = document.getElementById("or-model");
+    const settingsStatus = document.getElementById("settings-status");
+
+    function loadSettings() {
+      try { return JSON.parse(localStorage.getItem(SETTINGS_KEY)) || {}; } catch { return {}; }
+    }
+
+    function sanitizeSecret(s) {
+      return s.replace(/[\u200B-\u200D\uFEFF\u2060]/g, "").trim();
+    }
+    const ASCII_ONLY = /^[\x20-\x7E]*$/;
+
+    function openSettings() {
+      const s = loadSettings();
+      keyInput.value = s.key || "";
+      modelInput.value = s.model || DEFAULT_MODEL;
+      settingsStatus.className = "modal-status";
+      settingsStatus.textContent = "";
+      settingsModal.hidden = false;
+    }
+
+    settingsBtn.addEventListener("click", openSettings);
+    document.getElementById("settings-close").addEventListener("click", () => { settingsModal.hidden = true; });
+    settingsModal.addEventListener("click", (e) => { if (e.target === settingsModal) settingsModal.hidden = true; });
+    document.getElementById("or-show").addEventListener("change", (e) => {
+      keyInput.type = e.target.checked ? "text" : "password";
+    });
+    document.getElementById("or-save").addEventListener("click", () => {
+      const key = sanitizeSecret(keyInput.value);
+      const model = sanitizeSecret(modelInput.value) || DEFAULT_MODEL;
+      settingsStatus.className = "modal-status";
+      if (key && !ASCII_ONLY.test(key)) {
+        settingsStatus.classList.add("error");
+        settingsStatus.textContent = "⚠ 金鑰夾到中文或隱藏字元（常見於複製時多貼到引號／空格），請重新貼純金鑰。";
+        return;
+      }
+      if (!ASCII_ONLY.test(model)) {
+        settingsStatus.classList.add("error");
+        settingsStatus.textContent = "⚠ 模型名稱只能含英文數字與 - : . / 等符號，請檢查是否有中文字。";
+        return;
+      }
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify({ key, model }));
+      settingsStatus.textContent = "已儲存，對話功能上線 ✓";
+    });
+    document.getElementById("or-clear").addEventListener("click", () => {
+      localStorage.removeItem(SETTINGS_KEY);
+      keyInput.value = "";
+      modelInput.value = "";
+      settingsStatus.textContent = "設定已清除，回到純靜態提示模式。";
+    });
+
+    function buildSystemPrompt() {
+      const q = PROBLEM
+        ? `目前題目：LeetCode ${PROBLEM.id}「${PROBLEM.title}」（${PROBLEM.diff}）。題目：${(PROBLEM.description || "").slice(0, 400)}`
+        : "目前沒有載入題目。";
+      return `你是 Blind 75 陪練網站的「陪練夥伴 Bit」，正在陪使用者練習解題（作答語言為 Python）。${q}
+鐵律：
+1. 絕不輸出可執行的解題程式碼或完整演算法步驟偽代碼；使用者要答案時，溫和拒絕並把他拉回思考。
+2. 一次只講一個觀念或一個引導問題，結尾用反問把思考丟回去。
+3. 使用者思路錯誤時，先肯定對的部分，再點出一個具體反例或該檢查的邊界情況。
+4. 以繁體中文、口語、輕鬆但精準，回覆控制在 120 字以內。
+目前靜態提示已揭露到第 ${revealed} 級（共 3 級），請接著這個進度引導，不要重複已給過的提示。`;
+    }
+
+    async function askCompanion(userText) {
+      const s = loadSettings();
+      if (!s.key) {
+        bubble("要跟我對話，先在右上 ⚙️ 輸入你的 OpenRouter API key（免費模型加 <code>:free</code>）。沒設定也不影響，三層靜態提示隨時可用。");
+        openSettings();
+        return;
+      }
+      if (!ASCII_ONLY.test(s.key)) {
+        bubble("API key 夾到中文或隱藏字元，對話發不出去。開 ⚙️ 重新貼一次純金鑰就好。");
+        openSettings();
+        return;
+      }
+      rememberMessage("user", userText);
+      bubble(escapeHtml(userText), null, true);
+      askInput.value = "";
+      const typing = bubble('<span class="typing">夥伴正在思考…</span>');
+      const messages = [
+        { role: "system", content: buildSystemPrompt() },
+        ...chatHistory.slice(-12)
+      ];
+      const primary = s.model || DEFAULT_MODEL;
+      const candidates = primary === DEFAULT_MODEL ? [primary] : [primary, DEFAULT_MODEL];
+      const tried = [];
+      let reply = null;
+      let usedModel = primary;
+      for (let i = 0; i < candidates.length; i++) {
+        usedModel = candidates[i];
+        try {
+          reply = await openrouterChat(s.key, usedModel, messages);
+          break;
+        } catch (err) {
+          tried.push(`${usedModel}：${err.message}`.slice(0, 200));
+          const hasNext = err.retryable && i < candidates.length - 1;
+          if (!hasNext) {
+            typing.remove();
+            const tip = err.modelHint
+              ? err.modelHint
+              : err.retryable
+                ? "免費模型暫時容量不足或被限流，通常幾分鐘後重試就好，或到 ⚙️ 換其他支援 chat 的模型。"
+                : "沒關係，靜態提示照樣能用。";
+            bubble(`AI 連線失敗。<br>${escapeHtml(tried.join("<br>"))}<br>${tip}`);
+            return;
+          }
+          typing.innerHTML = `<span class="typing">${escapeHtml(usedModel)} 暫時沒回應，改用 ${escapeHtml(candidates[i + 1])} 重試…</span>`;
+        }
+      }
+      rememberMessage("assistant", reply);
+      typing.remove();
+      bubble(escapeHtml(reply));
+    }
+
+    function modelErrorHint(detail) {
+      const d = String(detail);
+      if (/embedding/i.test(d)) {
+        return "這是一種 embedding（向量嵌入）模型，不能拿來聊天。請到 ⚙️ 改用支援 chat 的模型，例如 baidu/ernie-5.5-flash-preview:free。";
+      }
+      if (/not a valid model|model not found|no endpoints? found|is not accessible|does not exist/i.test(d)) {
+        return "模型名稱不存在或目前無法使用。到 openrouter.ai/models 確認 id 再輸入。";
+      }
+      return null;
+    }
+
+    async function openrouterChat(key, model, messages) {
+      const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          "Authorization": `Bearer ${key}`,
+          "Content-Type": "application/json",
+          "HTTP-Referer": location.origin || "https://localhost",
+          "X-Title": "Blind75 Companion"
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: 0.7,
+          max_tokens: 320
+        })
+      });
+      const raw = await res.text();
+      if (!res.ok) {
+        let detail = raw;
+        try { detail = JSON.parse(raw).error.message || raw; } catch { /* 維持原始文字 */ }
+        const friendly = modelErrorHint(detail);
+        const err = new Error(friendly || `HTTP ${res.status} ${String(detail).slice(0, 140)}`);
+        err.modelHint = friendly;
+        err.retryable = res.status === 400 || res.status === 429 || res.status >= 500;
+        throw err;
+      }
+      let data;
+      try { data = JSON.parse(raw); } catch { data = null; }
+      if (data && data.error) {
+        const err = new Error(String(data.error.message || JSON.stringify(data.error)).slice(0, 140));
+        err.retryable = true;
+        throw err;
+      }
+      const msg = data && Array.isArray(data.choices) && data.choices[0]
+        ? data.choices[0].message : null;
+      const reply = msg && typeof msg.content === "string" ? msg.content.trim() : "";
+      if (!reply) {
+        const err = new Error(`模型 ${model} 沒有回傳有效回覆${msg && msg.content == null ? "（可能是 reasoning-only 模型或空回覆）" : ""}`);
+        err.retryable = true;
+        throw err;
+      }
+      return reply;
+    }
+
+    askForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      const text = askInput.value.trim();
+      if (!text) return;
+      askCompanion(text);
+    });
+
+    document.getElementById("chat-clear-btn").addEventListener("click", () => {
+      if (!confirm("清空這題的對話紀錄？三層提示進度也會一併重置。")) return;
+      localStorage.removeItem(CHAT_KEY);
+      chatHistory = [];
+      chatLog.innerHTML = "";
+      revealed = 0;
+      if (hints.length) {
+        hintBtn.disabled = false;
+        hintBtn.textContent = "💡 取得提示（第 1 級）";
+      }
+      bubble("聊天室已清空，提示進度歸零。重新讀一遍題目，這次會更順！");
+    });
+
+    /* ---------- 錄影檢討室 (WebRTC / MediaRecorder) ---------- */
+    const preview = document.getElementById("record-preview");
+    const recordBtn = document.getElementById("record-btn");
+    const downloadBtn = document.getElementById("download-btn");
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let chunks = [];
+    let recording = false;
+
+    recordBtn.addEventListener("click", async () => {
+      if (recording) {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      } catch (err) {
+        bubble("無法取得攝影機／麥克風 😅 請檢查瀏覽器權限，且本功能需要 https 或 http://localhost 環境。");
+        return;
+      }
+      preview.srcObject = mediaStream;
+      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+      mediaRecorder = new MediaRecorder(mediaStream, { mimeType: mime });
+      chunks = [];
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        preview.srcObject = null;
+        const url = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+        downloadBtn.href = url;
+        downloadBtn.download = PROBLEM
+          ? `feynman-${String(PROBLEM.id).padStart(2, "0")}-${PROBLEM.title.replace(/\s+/g, "-").toLowerCase()}.webm`
+          : "feynman.webm";
+        downloadBtn.hidden = false;
+        recording = false;
+        recordBtn.classList.remove("recording");
+        recordBtn.textContent = "● 開始錄影";
+        bubble("錄影結束！回看完之後問自己：我講得讓完全不懂的人也能懂嗎？講不清楚的地方，就是還沒懂的漏洞。");
+      };
+      mediaRecorder.start();
+      recording = true;
+      recordBtn.classList.add("recording");
+      recordBtn.textContent = "■ 停止錄影";
+      downloadBtn.hidden = true;
+      bubble("錄影中…大聲說出你的思路：為什麼選這個資料結構？關鍵突破點在哪？");
+    });
+
+    /* ---------- 初始化 ---------- */
+    renderProblem();
+    initEditor();
+    restoreHistory();
+
+    if (!hints.length) {
+      hintBtn.disabled = true;
+      hintBtn.textContent = "本題提示尚未上線";
+    }
+    if (!PROBLEM) askForm.hidden = true;
+
+    if (!chatHistory.length) {
+      bubble(
+        isOnline
+          ? `嘿！我看到你選了 <strong>${escapeHtml(PROBLEM.title)}</strong>。按 Start 開啟面試計時，先自己想十分鐘；卡住可以按提示、在 Sandbox 動手試（Python），或直接打字問我！`
+          : "這題的陪練內容還在趕工中，先開 LeetCode 原題熱身吧！解完還是可以直接按完成記分。"
+      );
+    }
+
+    (function renderNavProgress() {
+      const count = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").length;
+      const pct = Math.round((count / BLIND_75.length) * 100);
+      document.getElementById("nav-progress-fill").style.width = `${pct}%`;
+      document.getElementById("nav-progress-text").textContent = `${count} / ${BLIND_75.length}`;
+    })();
+  </script>
+</body>
+</html>

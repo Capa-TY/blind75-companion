@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Blind 75 陪練系統 - 75 題解題進度總覽、成就徽章與虛擬夥伴引導">
+  <title>Blind 75 陪練系統 | 進度總覽</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body class="index-page">
+
+  <!-- ===== 頂部導覽列：進度與成就徽章 ===== -->
+  <nav class="navbar">
+    <a class="brand" href="index.html">
+      <span class="brand-mark">⚡</span>
+      <span class="brand-name">Blind 75 <em>陪練系統</em></span>
+    </a>
+
+    <div class="nav-progress" aria-label="整體解題進度">
+      <div class="progress-track" role="progressbar" aria-valuemin="0" aria-valuemax="75" aria-valuenow="0" id="nav-progress">
+        <div class="progress-fill" id="nav-progress-fill"></div>
+      </div>
+      <span class="nav-progress-text" id="nav-progress-text">0 / 75</span>
+    </div>
+
+    <div class="badges" id="badges" aria-label="成就徽章"></div>
+  </nav>
+
+  <main class="container">
+
+    <header class="page-head">
+      <h1>75 題進度總覽</h1>
+      <p class="subtitle">LeetCode「Blind 75」官方題單 ── 面試倒數計時器 × 虛擬夥伴漸進式提示 × Feynman 錄影檢討，拒絕直接看解答。</p>
+    </header>
+
+    <!-- ===== 統計卡片 ===== -->
+    <section class="stats-grid" aria-label="進度統計">
+      <div class="stat-card stat-solved">
+        <span class="stat-number" id="stat-solved">0</span>
+        <span class="stat-label">已解出</span>
+      </div>
+      <div class="stat-card stat-remaining">
+        <span class="stat-number" id="stat-remaining">75</span>
+        <span class="stat-label">待挑戰</span>
+      </div>
+      <div class="stat-card stat-percent">
+        <span class="stat-number" id="stat-percent">0%</span>
+        <span class="stat-label">完成率</span>
+      </div>
+      <div class="stat-card stat-streak">
+        <span class="stat-number" id="stat-hards">0 / 7</span>
+        <span class="stat-label">Hard 題攻克</span>
+      </div>
+    </section>
+
+    <!-- ===== 分類進度摘要 ===== -->
+    <section class="topic-summary" id="topic-summary" aria-label="各分類進度"></section>
+
+    <!-- ===== 工具列：搜尋 / 篩選 ===== -->
+    <section class="toolbar">
+      <input type="search" id="search-input" class="search-input" placeholder="🔍 搜尋題名或題號…" aria-label="搜尋題目">
+      <div class="filters" role="group" aria-label="進度篩選">
+        <button class="filter-btn is-active" data-filter="all">全部</button>
+        <button class="filter-btn" data-filter="unsolved">未解出</button>
+        <button class="filter-btn" data-filter="solved">已解出</button>
+      </div>
+      <button class="reset-btn" id="reset-btn" title="清除本地進度紀錄">重置進度</button>
+    </section>
+
+    <!-- ===== 進度表 ===== -->
+    <section class="table-wrap">
+      <table class="progress-table">
+        <thead>
+          <tr>
+            <th class="col-status">狀態</th>
+            <th class="col-id">題號</th>
+            <th class="col-title">題目</th>
+            <th class="col-topic">分類</th>
+            <th class="col-diff">難度</th>
+          </tr>
+        </thead>
+        <tbody id="progress-body"></tbody>
+      </table>
+      <p class="table-empty" id="table-empty" hidden>找不到符合的題目。</p>
+      <noscript>
+        <p class="table-empty">本頁面需要 JavaScript 才能渲染進度表與紀錄成就。</p>
+      </noscript>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <p>Blind 75 陪練系統 ── 不給解答，只給方向。進度儲存於瀏覽器 localStorage。</p>
+  </footer>
+
+  <script src="assets/data/questions.js"></script>
+  <script>
+    const BADGES = [
+      { min: 1,  icon: "🌱", name: "初試身手", desc: "解出第一題" },
+      { min: 10, icon: "🔥", name: "堅持不懈", desc: "累計解出 10 題" },
+      { min: 38, icon: "⚡", name: "過半成就", desc: "解出超過一半" },
+      { min: 75, icon: "👑", name: "全精通", desc: "75 題全數解出" }
+    ];
+
+    const STORAGE_KEY = "blind75_solved";
+    const solved = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    let activeFilter = "all";
+    let keyword = "";
+
+    const $ = (sel) => document.querySelector(sel);
+
+    function persist() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify([...solved]));
+    }
+
+    function renderBadges(count) {
+      $("#badges").innerHTML = BADGES.map((b) =>
+        `<span class="badge ${count >= b.min ? "earned" : ""}" title="${b.name}：${b.desc}（${b.min} 題）">${b.icon} ${b.name}</span>`
+      ).join("");
+    }
+
+    function renderStats(count) {
+      const pct = Math.round((count / BLIND_75.length) * 100);
+      const hardsTotal = BLIND_75.filter((q) => q.diff === "Hard").length;
+      const hardsDone = BLIND_75.filter((q) => q.diff === "Hard" && solved.has(q.id)).length;
+      $("#nav-progress-fill").style.width = `${pct}%`;
+      $("#nav-progress").setAttribute("aria-valuenow", count);
+      $("#nav-progress-text").textContent = `${count} / ${BLIND_75.length}`;
+      $("#stat-solved").textContent = count;
+      $("#stat-remaining").textContent = BLIND_75.length - count;
+      $("#stat-percent").textContent = `${pct}%`;
+      $("#stat-hards").textContent = `${hardsDone} / ${hardsTotal}`;
+    }
+
+    function renderTopics() {
+      const topics = [...new Set(BLIND_75.map((q) => q.topic))];
+      $("#topic-summary").innerHTML = topics.map((t) => {
+        const all = BLIND_75.filter((q) => q.topic === t);
+        const done = all.filter((q) => solved.has(q.id)).length;
+        const pct = Math.round((done / all.length) * 100);
+        return `
+          <div class="topic-card">
+            <div class="topic-card-head">
+              <span class="topic-name">${t}</span>
+              <span class="topic-count">${done} / ${all.length}</span>
+            </div>
+            <div class="progress-track mini"><div class="progress-fill" style="width:${pct}%"></div></div>
+          </div>`;
+      }).join("");
+    }
+
+    function renderTable() {
+      const rows = BLIND_75.filter((q) => {
+        if (activeFilter === "solved" && !solved.has(q.id)) return false;
+        if (activeFilter === "unsolved" && solved.has(q.id)) return false;
+        if (keyword && !`${q.id} ${q.title}`.toLowerCase().includes(keyword)) return false;
+        return true;
+      });
+      $("#table-empty").hidden = rows.length > 0;
+      $("#progress-body").innerHTML = rows.map((q) => {
+        const online = Boolean(q.description);
+        return `
+        <tr class="${solved.has(q.id) ? "row-solved" : ""}">
+          <td class="col-status">
+            <input type="checkbox" class="status-check" data-id="${q.id}" ${solved.has(q.id) ? "checked" : ""}
+                   aria-label="標記 ${q.title} 的完成狀態">
+          </td>
+          <td class="col-id">${q.id}</td>
+          <td class="col-title ${online ? "" : "pending"}">
+            <a href="question.html?id=${q.id}">${q.title}${online ? "" : ' <span class="pending-tag">未上線</span>'}</a>
+          </td>
+          <td class="col-topic"><span class="topic-chip">${q.topic}</span></td>
+          <td class="col-diff"><span class="diff-pill ${q.diff.toLowerCase()}">${q.diff}</span></td>
+        </tr>`;
+      }).join("");
+    }
+
+    function renderAll() {
+      const count = solved.size;
+      renderBadges(count);
+      renderStats(count);
+      renderTopics();
+      renderTable();
+    }
+
+    $("#progress-body").addEventListener("change", (e) => {
+      if (!e.target.classList.contains("status-check")) return;
+      const id = Number(e.target.dataset.id);
+      e.target.checked ? solved.add(id) : solved.delete(id);
+      persist();
+      renderAll();
+    });
+
+    document.querySelector(".filters").addEventListener("click", (e) => {
+      const btn = e.target.closest(".filter-btn");
+      if (!btn) return;
+      activeFilter = btn.dataset.filter;
+      document.querySelectorAll(".filter-btn").forEach((b) => b.classList.toggle("is-active", b === btn));
+      renderTable();
+    });
+
+    $("#search-input").addEventListener("input", (e) => {
+      keyword = e.target.value.trim().toLowerCase();
+      renderTable();
+    });
+
+    $("#reset-btn").addEventListener("click", () => {
+      if (!confirm("確定要清除所有本地解題進度與成就嗎？")) return;
+      solved.clear();
+      persist();
+      renderAll();
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>

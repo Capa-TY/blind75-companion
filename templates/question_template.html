@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<!--
+  ⚠️ 本檔已停用（2026-11 架構改版）：題目版面統一維護於根目錄 question.html，
+     題目內容改寫入 assets/data/questions.js。本檔僅保留作歷史參考。
+-->
+<!--
+  ============================================================================
+  【AI 開發規則】請嚴格依 AGENTS.md 使用本版型新增題目：
+  1. 複製本檔至 questions/[題號]-[題目名稱].html（全小寫、空白以連字號取代，
+     例：questions/01-two-sum.html、questions/121-best-time-to-buy-and-sell-stock.html）
+  2. 將所有 {{題號}}、{{題目名稱}}、{{slug}} 佔位符替換為實際值，
+     並將 <title> 維持為「{{題號}}. {{題目名稱}} | Blind 75 陪練系統」格式。
+  3. 將底部 JS 的 PROBLEM_ID / PROBLEM_TITLE 替換為實際值。
+  4. <section id="question-content">：填入題目 Markdown/HTML 描述與 Example。
+  5. 底部 <script> 的 hints：生成 3 個層級（concept / logic / code-hint）的
+     漸進式提示 JSON，禁止直接洩漏完整解答。
+  ※ 計時器控制列與錄影檢討室為系統級功能，複製版型時請保留、勿刪除。
+  ============================================================================
+-->
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{{題號}}. {{題目名稱}} | Blind 75 陪練系統</title>
+  <link rel="stylesheet" href="../assets/css/style.css">
+</head>
+<body class="question-page">
+
+  <!-- ===== 頂部導覽列 ===== -->
+  <nav class="navbar">
+    <a class="brand" href="../index.html">
+      <span class="brand-mark">⚡</span>
+      <span class="brand-name">Blind 75 <em>陪練系統</em></span>
+    </a>
+    <a class="back-link" href="../index.html">← 返回進度總覽</a>
+    <div class="nav-progress" aria-label="整體解題進度">
+      <div class="progress-track">
+        <div class="progress-fill" id="nav-progress-fill"></div>
+      </div>
+      <span class="nav-progress-text" id="nav-progress-text"></span>
+    </div>
+  </nav>
+
+  <!-- ===== 雙面板排版：左題目 / 右夥伴與檢討室 ===== -->
+  <main class="question-layout">
+
+    <!-- 左側面板 (Question Panel)：上方計時器、下方題目 -->
+    <section class="panel question-panel" id="question-panel" aria-label="題目面板">
+
+      <!-- 面試倒數計時器控制列 -->
+      <div class="timer-bar" id="timer-bar">
+        <span class="timer-label">面試倒數</span>
+        <span class="timer-display" id="timer-display" role="timer" aria-live="off">25:00</span>
+        <div class="timer-controls">
+          <button class="timer-btn" id="timer-start">▶ Start</button>
+          <button class="timer-btn" id="timer-pause">⏸ Pause</button>
+          <button class="timer-btn" id="timer-reset">⟲ Reset</button>
+        </div>
+        <select class="timer-preset" id="timer-preset" aria-label="時間preset">
+          <option value="900">15 分鐘</option>
+          <option value="1500" selected>25 分鐘</option>
+          <option value="2400">40 分鐘</option>
+        </select>
+      </div>
+
+      <header class="panel-header">
+        <span class="diff-pill {{easy|medium|hard}}">{{Easy|Medium|Hard}}</span>
+        <h1 class="question-title">{{題號}}. {{題目名稱}}</h1>
+        <span class="topic-chip">{{分類 Topic}}</span>
+      </header>
+
+      <section id="question-content">
+        <h2>題目描述</h2>
+        <p>{{在此填入題目敘述。可混用 Markdown 轉出的 HTML 標籤。}}</p>
+
+        <h2>範例一</h2>
+        <div class="example">
+          <pre><code>Input:  {{輸入範例}}
+Output: {{輸出範例}}
+Explanation: {{說明}}</code></pre>
+        </div>
+
+        <h2>範例二</h2>
+        <div class="example">
+          <pre><code>Input:  {{輸入範例}}
+Output: {{輸出範例}}</code></pre>
+        </div>
+
+        <h2>限制</h2>
+        <ul>
+          <li>{{限制一，例：1 &lt;= nums.length &lt;= 10^4}}</li>
+          <li>{{限制二}}</li>
+        </ul>
+
+        <a class="lc-link" href="https://leetcode.com/problems/{{slug}}/" target="_blank" rel="noopener noreferrer">
+          在 LeetCode 開啟原題 ↗
+        </a>
+      </section>
+    </section>
+
+    <!-- 右側面板 (Companion & Review Panel)：上方夥伴對話、下方錄影檢討 -->
+    <aside class="panel companion-panel" id="companion-panel" aria-label="夥伴與檢討面板">
+      <header class="panel-header companion-head">
+        <div class="companion-avatar" aria-hidden="true">🤖</div>
+        <div class="companion-meta">
+          <strong>陪練夥伴・Bit</strong>
+          <span class="companion-status">只引導，不給解答</span>
+        </div>
+      </header>
+
+      <div class="chat-log" id="chat-log" aria-live="polite">
+        <div class="chat-row">
+          <div class="chat-bubble">
+            嘿！我看到你選了 <strong>{{題目名稱}}</strong>。按 Start 開啟面試計時，先自己想十分鐘，卡住再按下方按鈕，我會一步一步推你一把！
+          </div>
+        </div>
+      </div>
+
+      <div class="hint-controls">
+        <button class="hint-btn" id="hint-btn">💡 取得提示（第 1 級）</button>
+      </div>
+
+      <!-- 解題錄影檢討室（Feynman Technique / WebRTC） -->
+      <section class="review-room" id="review-room" aria-label="解題錄影檢討室">
+        <header class="review-head">
+          🎥 解題錄影檢討室 <span>Feynman Technique</span>
+        </header>
+        <video id="record-preview" autoplay muted playsinline></video>
+        <div class="review-controls">
+          <button class="record-btn" id="record-btn">● 開始錄影</button>
+          <a class="download-btn" id="download-btn" hidden>⬇ 下載錄影</a>
+        </div>
+        <p class="review-hint">
+          錄下你「說明解題思路」的過程，事後回看檢查邏輯漏洞。需要攝影機／麥克風權限，
+          且僅在 https 或 http://localhost 下可用。
+        </p>
+      </section>
+
+      <footer class="panel-footer">
+        <button class="solve-btn" id="solve-btn">✓ 我解出來了！</button>
+      </footer>
+    </aside>
+
+  </main>
+
+  <script>
+    const PROBLEM_ID = {{題號}};
+    const PROBLEM_TITLE = "{{題目名稱}}";
+
+    /* 依 AGENTS.md 規範：三層漸進式提示，禁止直接給出完整程式碼解答 */
+    const hints = [
+      { "level": 1, "type": "concept", "message": "{{第 1 級：概念方向。引導聯想核心資料結構或解題模式，不觸及具體演算法。}}" },
+      { "level": 2, "type": "logic", "message": "{{第 2 級：邏輯引導。指出解法輪廓與關鍵步驟，但仍不給出程式碼。}}" },
+      { "level": 3, "type": "code-hint", "message": "{{第 3 級：程式碼提醒。提示時間/空間複雜度目標與實作細節，以不直接貼解答為原則。}}" }
+    ];
+
+    const TYPE_LABEL = {
+      "concept":   "💡 概念方向",
+      "logic":     "🧠 邏輯引導",
+      "code-hint": "⌨️ 程式碼提醒"
+    };
+
+    const STORAGE_KEY = "blind75_solved";
+    const chatLog = document.getElementById("chat-log");
+    const hintBtn = document.getElementById("hint-btn");
+    const solveBtn = document.getElementById("solve-btn");
+    let revealed = 0;
+
+    function bubble(html, extraClass) {
+      const row = document.createElement("div");
+      row.className = "chat-row";
+      row.innerHTML = `<div class="chat-bubble ${extraClass || ""}">${html}</div>`;
+      chatLog.appendChild(row);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function revealHint() {
+      if (revealed >= hints.length) return;
+      const h = hints[revealed];
+      bubble(
+        `<span class="hint-tag level-${h.level}">Level ${h.level}・${TYPE_LABEL[h.type]}</span>${h.message}`,
+        `hint-card level-${h.level}`
+      );
+      revealed += 1;
+      if (revealed >= hints.length) {
+        hintBtn.disabled = true;
+        hintBtn.textContent = "提示已達上限，去實作吧！";
+        bubble("三層提示都用完了，現在動手寫看看！真的很卡再去看官方解答，那不是丟臉，是策略。");
+      } else {
+        hintBtn.textContent = `💡 取得提示（第 ${revealed + 1} 級）`;
+      }
+    }
+
+    hintBtn.addEventListener("click", revealHint);
+
+    solveBtn.addEventListener("click", () => {
+      const solved = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+      if (solved.has(PROBLEM_ID)) {
+        bubble("這題早就標記完成了，去挑戰下一題吧！ 💪");
+      } else {
+        solved.add(PROBLEM_ID);
+        localStorage.setItem(STORAGE_KEY, JSON.stringify([...solved]));
+        solveBtn.classList.add("done");
+        solveBtn.textContent = "✓ 已完成";
+        bubble(`太厲害了！<strong>${PROBLEM_TITLE}</strong> 已記進你的進度表 🎉 記得回進度總覽看看徽章解鎖了沒！`);
+      }
+    });
+
+    /* ===== 面試倒數計時器 ===== */
+    const timerBar = document.getElementById("timer-bar");
+    const timerDisplay = document.getElementById("timer-display");
+    const timerPreset = document.getElementById("timer-preset");
+    let timeLeft = Number(timerPreset.value);
+    let timerId = null;
+
+    function renderTime() {
+      const abs = Math.abs(timeLeft);
+      const mm = String(Math.floor(abs / 60)).padStart(2, "0");
+      const ss = String(abs % 60).padStart(2, "0");
+      timerDisplay.textContent = `${timeLeft < 0 ? "-" : ""}${mm}:${ss}`;
+      timerBar.classList.toggle("overtime", timeLeft <= 0);
+      timerBar.classList.toggle("warning", timeLeft > 0 && timeLeft <= 300);
+    }
+
+    function timerTick() {
+      timeLeft -= 1;
+      renderTime();
+      if (timeLeft === 0) {
+        clearInterval(timerId);
+        timerId = null;
+        bubble("面試時間到！正式面試中現在該收尾了──快速對一下提示、整理思路，别戀戰。");
+      }
+    }
+
+    function timerStop() {
+      clearInterval(timerId);
+      timerId = null;
+    }
+
+    document.getElementById("timer-start").addEventListener("click", () => {
+      if (timerId || timeLeft <= 0) return;
+      timerId = setInterval(timerTick, 1000);
+    });
+
+    document.getElementById("timer-pause").addEventListener("click", timerStop);
+
+    document.getElementById("timer-reset").addEventListener("click", () => {
+      timerStop();
+      timeLeft = Number(timerPreset.value);
+      renderTime();
+    });
+
+    timerPreset.addEventListener("change", () => {
+      timerStop();
+      timeLeft = Number(timerPreset.value);
+      renderTime();
+    });
+
+    renderTime();
+
+    /* ===== 解題錄影檢討室 (WebRTC / MediaRecorder) ===== */
+    const preview = document.getElementById("record-preview");
+    const recordBtn = document.getElementById("record-btn");
+    const downloadBtn = document.getElementById("download-btn");
+    let mediaStream = null;
+    let mediaRecorder = null;
+    let chunks = [];
+    let recording = false;
+
+    recordBtn.addEventListener("click", async () => {
+      if (recording) {
+        mediaRecorder.stop();
+        return;
+      }
+      try {
+        mediaStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+      } catch (err) {
+        bubble("無法取得攝影機／麥克風 😅 請檢查瀏覽器權限，且本功能需要 https 或 http://localhost 環境。");
+        return;
+      }
+      preview.srcObject = mediaStream;
+      const mime = MediaRecorder.isTypeSupported("video/webm;codecs=vp9") ? "video/webm;codecs=vp9" : "video/webm";
+      mediaRecorder = new MediaRecorder(mediaStream, { mimeType: mime });
+      chunks = [];
+      mediaRecorder.ondataavailable = (e) => { if (e.data.size > 0) chunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        mediaStream.getTracks().forEach((t) => t.stop());
+        preview.srcObject = null;
+        const url = URL.createObjectURL(new Blob(chunks, { type: "video/webm" }));
+        downloadBtn.href = url;
+        downloadBtn.download = `feynman-${String(PROBLEM_ID).padStart(2, "0")}-${PROBLEM_TITLE.replace(/\s+/g, "-").toLowerCase()}.webm`;
+        downloadBtn.hidden = false;
+        recording = false;
+        recordBtn.classList.remove("recording");
+        recordBtn.textContent = "● 開始錄影";
+        bubble("錄影結束！回看完之後問自己：我講得讓完全不懂的人也能懂嗎？講不清楚的地方，就是還沒懂的漏洞。");
+      };
+      mediaRecorder.start();
+      recording = true;
+      recordBtn.classList.add("recording");
+      recordBtn.textContent = "■ 停止錄影";
+      downloadBtn.hidden = true;
+      bubble("錄影中…大聲說出你的思路：為什麼選這個資料結構？關鍵突破點在哪？");
+    });
+
+    (function renderNavProgress() {
+      const count = JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]").length;
+      const pct = Math.round((count / 75) * 100);
+      document.getElementById("nav-progress-fill").style.width = `${pct}%`;
+      document.getElementById("nav-progress-text").textContent = `${count} / 75`;
+    })();
+  </script>
+</body>
+</html>
