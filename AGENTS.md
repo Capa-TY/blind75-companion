@@ -43,6 +43,13 @@
    - `starter`：Code Sandbox 的 Python 起始骨架字串（函式名採 snake_case）
    - `runner`：`{ "fn": "Python函式名", "cases": [{ "args": [引數...], "expect": "預期輸出之緊湊 JSON 字串（無空格）" }] }`
    有 runner 的題目才能在站內一鍵執行測資並顯示 pass/fail（引擎：Pyodide Web Worker）。
+   進階 runner 欄位（皆為選填，由 question.html 的 Python 前置程式處理）：
+   - `types.args`：每個引數的轉換型別，`json`（預設）｜`list`（陣列→ListNode）｜`cyclelist`（`{vals,pos}`→可能有環的 ListNode）｜`listarr`（陣列的陣列→ListNode 陣列）｜`tree`（LeetCode 層序陣列含 null→TreeNode）｜`graph`（鄰接表→Node）
+   - `types.ret`：回傳值轉換型別，`json`（預設）｜`list`｜`tree`｜`graph`，轉回 JSON 後與 `expect` 字串比對
+   - `expr`：自訂 Python 運算式取代 `fn(*args)`，可用 `a0,a1…`（轉換後引數）與 `raw`（原始 JSON 引數），例如 `decode(encode(a0))` 做往返測試
+   - `mode: "ops"`：設計題（Trie、MedianFinder…）。`fn` 為類別名稱，每筆測資為 `{ ops: ["類別名","方法1",…], args: [[建構子引數],[方法1引數],…], expect }`，結果為各操作回傳值陣列（無回傳為 null；整數值的浮點數會被視為整數）
+   - 系統已內建 `ListNode`、`TreeNode`、`Node` 類別與 `heapq/collections/itertools/bisect/math/functools`
+   - 判題為字串完全比對；若答案有多種合法寫法，需在題目敘述訂定排序／取捨規則（例如「由小到大排序」「取字典序最小」）
 5. **無需其他檔案**：首頁連結與題目頁自動讀取資料，補齊資料即完成上架。
 
 ※ 站內功能：面試倒數計時、三層靜態提示（保底）、AI 對話夥伴（於 ⚙️ 設定

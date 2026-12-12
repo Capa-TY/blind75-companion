@@ -382,8 +382,189 @@
     const pyPending = {};
     let pyCaseSeq = 0;
 
+    /* 判題前置程式（Python）：提供 ListNode／TreeNode／Node，並把 runner 的 JSON 資料轉成資料結構、再轉回 JSON 比對 */
+    const PY_PRELUDE = String.raw`import json, heapq, collections, itertools, bisect, math, functools
+class ListNode:
+    def __init__(self, val=0, next=None):
+        self.val = val
+        self.next = next
+class TreeNode:
+    def __init__(self, val=0, left=None, right=None):
+        self.val = val
+        self.left = left
+        self.right = right
+class Node:
+    def __init__(self, val=0, neighbors=None):
+        self.val = val
+        self.neighbors = neighbors if neighbors is not None else []
+_B77_LN = ListNode
+_B77_TN = TreeNode
+_B77_GN = Node
+def _b77_list_in(a):
+    head = None
+    for v in reversed(a):
+        head = _B77_LN(v, head)
+    return head
+def _b77_cyclelist_in(o):
+    head = _b77_list_in(o["vals"])
+    pos = o["pos"]
+    if head is not None and pos >= 0:
+        nodes = []
+        n = head
+        while n is not None:
+            nodes.append(n)
+            n = n.next
+        nodes[-1].next = nodes[pos]
+    return head
+def _b77_listarr_in(arrs):
+    return [_b77_list_in(a) for a in arrs]
+def _b77_list_out(h):
+    out = []
+    while h is not None:
+        out.append(h.val)
+        h = h.next
+        if len(out) > 100000:
+            raise Exception("回傳的鏈結串列超過 100000 個節點，是不是形成環了？")
+    return out
+def _b77_tree_in(a):
+    if not a or a[0] is None:
+        return None
+    root = _B77_TN(a[0])
+    q = [root]
+    qi = 0
+    i = 1
+    while qi < len(q) and i < len(a):
+        n = q[qi]
+        qi += 1
+        if i < len(a) and a[i] is not None:
+            n.left = _B77_TN(a[i])
+            q.append(n.left)
+        i += 1
+        if i < len(a) and a[i] is not None:
+            n.right = _B77_TN(a[i])
+            q.append(n.right)
+        i += 1
+    return root
+def _b77_tree_out(r):
+    if r is None:
+        return []
+    out = []
+    q = [r]
+    qi = 0
+    while qi < len(q):
+        n = q[qi]
+        qi += 1
+        if n is None:
+            out.append(None)
+            continue
+        out.append(n.val)
+        q.append(n.left)
+        q.append(n.right)
+        if len(q) > 200000:
+            raise Exception("回傳的二元樹節點過多，是不是形成環了？")
+    while out and out[-1] is None:
+        out.pop()
+    return out
+def _b77_graph_in(adj):
+    if not adj:
+        return None
+    nodes = [_B77_GN(i + 1) for i in range(len(adj))]
+    for i, ns in enumerate(adj):
+        nodes[i].neighbors = [nodes[j - 1] for j in ns]
+    return nodes[0]
+def _b77_graph_out(start):
+    if start is None:
+        return []
+    seen = {}
+    q = [start]
+    seen[id(start)] = start
+    qi = 0
+    while qi < len(q):
+        n = q[qi]
+        qi += 1
+        for m in n.neighbors:
+            if id(m) not in seen:
+                seen[id(m)] = m
+                q.append(m)
+    nodes = sorted(seen.values(), key=lambda x: x.val)
+    return [sorted(m.val for m in n.neighbors) for n in nodes]
+def _b77_clone_check(fn, adj):
+    orig = _b77_graph_in(adj)
+    ids = set()
+    if orig is not None:
+        q = [orig]
+        ids.add(id(orig))
+        qi = 0
+        while qi < len(q):
+            n = q[qi]
+            qi += 1
+            for m in n.neighbors:
+                if id(m) not in ids:
+                    ids.add(id(m))
+                    q.append(m)
+    res = fn(orig)
+    if res is not None:
+        q = [res]
+        seen = {id(res)}
+        qi = 0
+        while qi < len(q):
+            n = q[qi]
+            qi += 1
+            if id(n) in ids:
+                raise Exception("回傳的圖中含有原圖的節點——必須是深拷貝（deep copy）")
+            for m in n.neighbors:
+                if id(m) not in seen:
+                    seen.add(id(m))
+                    q.append(m)
+    return res
+_B77_IN = {"json": lambda x: x, "list": _b77_list_in, "cyclelist": _b77_cyclelist_in, "listarr": _b77_listarr_in, "tree": _b77_tree_in, "graph": _b77_graph_in}
+_B77_OUT = {"json": lambda x: x, "list": _b77_list_out, "tree": _b77_tree_out, "graph": _b77_graph_out}
+def _b77_norm(x):
+    if isinstance(x, float) and x == x and x not in (float("inf"), float("-inf")) and x == int(x):
+        return int(x)
+    if isinstance(x, (list, tuple)):
+        return [_b77_norm(v) for v in x]
+    return x
+def _b77_exec(payload):
+    p = json.loads(payload)
+    g = globals()
+    fn, args = p["fn"], p["args"]
+    spec = p.get("types") or {}
+    if p.get("mode") == "ops":
+        ops = p["ops"]
+        if fn not in g:
+            raise Exception("找不到類別 " + fn + "，請確認類別名稱沒有被改掉")
+        obj = None
+        res = []
+        for i in range(len(ops)):
+            if i == 0:
+                obj = g[fn](*args[0])
+                res.append(None)
+            else:
+                if not hasattr(obj, ops[i]):
+                    raise Exception("類別 " + fn + " 缺少方法 " + ops[i])
+                res.append(getattr(obj, ops[i])(*args[i]))
+        return json.dumps(_b77_norm(res), separators=(',', ':'))
+    tin = spec.get("args") or []
+    conv = [_B77_IN[tin[i] if i < len(tin) else "json"](a) for i, a in enumerate(args)]
+    expr = p.get("expr")
+    if expr:
+        env = dict(g)
+        env["raw"] = args
+        for i, v in enumerate(conv):
+            env["a%d" % i] = v
+        r = eval(expr, env)
+    else:
+        if fn not in g:
+            raise Exception("找不到函式 " + fn + "，請確認函式名稱沒有被改掉")
+        r = g[fn](*conv)
+    out = _B77_OUT[spec.get("ret") or "json"](r)
+    return json.dumps(_b77_norm(out), separators=(',', ':'))
+`;
+
     function pyodideWorkerSource() {
       return `
+        const PRELUDE = ${JSON.stringify(PY_PRELUDE)};
         let pyodideReady = null;
         function boot() {
           if (!pyodideReady) {
@@ -402,13 +583,12 @@
             }
             if (msg.type === "run") {
               const py = await boot();
-              py.globals.set("__args_json", JSON.stringify(msg.args));
+              py.globals.set("__b77_payload", JSON.stringify({ fn: msg.fn, args: msg.args, types: msg.types, expr: msg.expr, mode: msg.mode, ops: msg.ops }));
               const t0 = performance.now();
               const result = py.runPython(
-                "import json\\n" +
+                PRELUDE + "\\n" +
                 msg.code + "\\n\\n" +
-                "_b77_result_ = " + msg.fn + "(*json.loads(__args_json))\\n" +
-                "json.dumps(_b77_result_, separators=(',',':'))"
+                "_b77_exec(__b77_payload)"
               );
               self.postMessage({ type: "result", id: msg.id, ok: true, result, ms: performance.now() - t0 });
               return;
@@ -463,7 +643,7 @@
       });
     }
 
-    function runPyCase(code, fnName, args, timeoutMs) {
+    function runPyCase(code, runner, c, timeoutMs) {
       return new Promise((resolve) => {
         const id = ++pyCaseSeq;
         const timer = setTimeout(() => {
@@ -474,12 +654,15 @@
           resolve: (d) => { clearTimeout(timer); resolve(d); },
           reject: (err) => { clearTimeout(timer); resolve({ ok: false, error: err.message }); }
         };
-        pyWorker.postMessage({ type: "run", id, code, fn: fnName, args });
+        pyWorker.postMessage({ type: "run", id, code, fn: runner.fn, args: c.args, types: runner.types || null, expr: runner.expr || null, mode: runner.mode || "call", ops: c.ops || null });
       });
     }
 
-    function caseLabel(args) {
-      return args.map((a) => JSON.stringify(a)).join(", ");
+    function caseLabel(c) {
+      const text = c.ops
+        ? `${c.ops.length - 1} 個操作：` + c.ops.slice(1, 4).map((o, i) => `${o}(${c.args[i + 1].map((a) => JSON.stringify(a)).join(",")})`).join("，") + (c.ops.length > 4 ? "…" : "")
+        : c.args.map((a) => JSON.stringify(a)).join(", ");
+      return text.length > 160 ? text.slice(0, 160) + "…" : text;
     }
 
     runBtn.addEventListener("click", async () => {
@@ -503,14 +686,14 @@
       let passCount = 0;
       for (let i = 0; i < PROBLEM.runner.cases.length; i++) {
         const c = PROBLEM.runner.cases[i];
-        const r = await runPyCase(code, PROBLEM.runner.fn, c.args, 5000);
+        const r = await runPyCase(code, PROBLEM.runner, c, 5000);
         const ok = r.ok && r.result === c.expect;
         if (ok) passCount += 1;
         const row = document.createElement("div");
         row.className = "test-row " + (ok ? "pass" : "fail");
         row.textContent = ok
-          ? `✔ 測資 ${i + 1}  輸入 ${caseLabel(c.args)} → ${r.result}（${r.ms.toFixed(1)}ms）`
-          : `✘ 測資 ${i + 1}  輸入 ${caseLabel(c.args)}  預期 ${c.expect}  ${r.ok ? `得到 ${r.result}` : "錯誤：" + String(r.error).slice(0, 300)}`;
+          ? `✔ 測資 ${i + 1}  輸入 ${caseLabel(c)} → ${r.result}（${r.ms.toFixed(1)}ms）`
+          : `✘ 測資 ${i + 1}  輸入 ${caseLabel(c)}  預期 ${c.expect}  ${r.ok ? `得到 ${r.result}` : "錯誤：" + String(r.error).slice(0, 300)}`;
         testResults.appendChild(row);
       }
       const allOk = passCount === PROBLEM.runner.cases.length;

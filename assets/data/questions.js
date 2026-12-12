@@ -12,6 +12,7 @@
    選填欄位（有則啟用 Code Sandbox 判題，執行語言為 Python／Pyodide）：
      starter     : Python 起始骨架字串（函式名用 snake_case）
      runner      : { fn: "Python 函式名", cases: [{ args: [引數...], expect: "預期輸出之緊湊 JSON 字串（無空格）" }] }
+   進階 runner 欄位（types / expr / mode:"ops"）請見 AGENTS.md。
    尚未補齊的題目僅保留基本欄位，頁面會顯示「未上線」。
    ========================================================================== */
 
@@ -926,7 +927,45 @@ const BLIND_75 = [
     }
   },
   // --- Graph (8) ---
-  { id: 133, title: "Clone Graph", slug: "clone-graph", topic: "Graph", diff: "Medium" },
+  {
+    id: 133,
+    title: "Clone Graph",
+    slug: "clone-graph",
+    topic: "Graph",
+    diff: "Medium",
+    description: "給定一個連通無向圖中某個節點的參考，請回傳這張圖的「深拷貝（deep copy）」。圖中每個節點都包含一個值 val（int）與一個鄰居列表 neighbors（list[Node]）。\n\n【本站格式】圖以「鄰接表」表示：adjList[i] 是節點 i + 1（節點的值等於索引 + 1）的所有鄰居的值。你收到的是節點 1 的參考（空圖時為 None），Node 類別已內建（欄位 val、neighbors）。請回傳「複製後」圖中節點 1 的參考。系統會檢查：複製圖的結構與原圖相同，且不含任何原圖的節點物件。",
+    examples: [
+      "Input:  adjList = [[2,4],[1,3],[2,4],[1,3]]\nOutput: [[2,4],[1,3],[2,4],[1,3]]\nExplanation: 圖有 4 個節點：1 的鄰居是 2、4；2 的鄰居是 1、3；3 的鄰居是 2、4；4 的鄰居是 1、3。",
+      "Input:  adjList = [[]]\nOutput: [[]]\nExplanation: 只有一個沒有鄰居的節點。",
+      "Input:  adjList = []\nOutput: []\nExplanation: 空圖。"
+    ],
+    constraints: [
+      "節點數量範圍是 [0, 100]",
+      "1 <= Node.val <= 100",
+      "每個節點的值互不相同",
+      "圖中沒有重複的邊與自環",
+      "圖是連通的，所有節點都可以從給定的節點到達"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "複製圖的難點是：節點之間會互相指向，甚至形成環。如果不記錄「哪些節點已經複製過」，你會無限遞迴下去，或把同一個節點複製成好幾份。" },
+      { level: 2, type: "logic", message: "用一個 Hash Map 記錄「原節點 → 複製節點」。走訪圖（DFS 或 BFS）時：遇到沒複製過的節點就建立它的複本並存入 Map；然後對它的每個鄰居，取得（或建立）鄰居的複本，並加入到目前複本的 neighbors 中。" },
+      { level: 3, type: "code-hint", message: "DFS 版：def clone(node)：若 node 在 map 中直接回傳 map[node]；否則 copy = Node(node.val)，先存入 map（一定要在遞迴前存入，才能處理環），再 for nb in node.neighbors: copy.neighbors.append(clone(nb))，回傳 copy。主函式先處理 node 為 None 的情況。時間 O(V + E)。" }
+    ],
+    starter: "# Node 已由系統提供：Node(val, neighbors)\ndef clone_graph(node):\n    # 回傳深拷貝後的節點 1（空圖回傳 None）\n    pass\n",
+    runner: {
+      fn: "clone_graph",
+      types: {"ret":"graph"},
+      expr: "_b77_clone_check(clone_graph, raw[0])",
+      cases: [
+        { args: [[[2,4],[1,3],[2,4],[1,3]]], expect: "[[2,4],[1,3],[2,4],[1,3]]" },
+        { args: [[[]]], expect: "[[]]" },
+        { args: [[]], expect: "[]" },
+        { args: [[[2],[1]]], expect: "[[2],[1]]" },
+        { args: [[[2,3],[1,3],[1,2]]], expect: "[[2,3],[1,3],[1,2]]" },
+        { args: [[[2,3,4],[1],[1],[1]]], expect: "[[2,3,4],[1],[1],[1]]" }
+      ]
+    }
+  },
   {
     id: 207,
     title: "Course Schedule",
@@ -1066,7 +1105,42 @@ const BLIND_75 = [
       ]
     }
   },
-  { id: 269, title: "Alien Dictionary", slug: "alien-dictionary", topic: "Graph", diff: "Hard" },
+  {
+    id: 269,
+    title: "Alien Dictionary",
+    slug: "alien-dictionary",
+    topic: "Graph",
+    diff: "Hard",
+    description: "有一種使用英文小寫字母、但字母順序未知的外星語言。給定一個字串陣列 words，它是這個語言的字典中的單字，並且已經依這個語言的字母順序（由小到大）排序。請推導出這個語言中字母的順序，並以字串形式回傳。如果順序不合法（存在矛盾），回傳 \"\"。\n\n字串 s 小於字串 t 的判定：從左邊第一個不同的字元開始比較；如果沒有不同的字元，則較短的字串較小。因此若較長的單字出現在以它為前綴的較短單字「之前」，順序就是不合法的。\n\n【本站判題規則】合法的字母順序可能不只一種。請回傳「字典序最小」的那一種（也就是每一步在所有可選的字母中，挑出字母最小的）；順序只需包含 words 中出現過的字母。",
+    examples: [
+      "Input:  words = [\"wrt\",\"wrf\",\"er\",\"ett\",\"rftt\"]\nOutput: \"wertf\"",
+      "Input:  words = [\"z\",\"x\"]\nOutput: \"zx\"",
+      "Input:  words = [\"z\",\"x\",\"z\"]\nOutput: \"\"\nExplanation: z < x 且 x < z，互相矛盾。"
+    ],
+    constraints: [
+      "1 <= words.length <= 100",
+      "1 <= words[i].length <= 100",
+      "words[i] 只包含小寫英文字母"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "相鄰兩個單字能告訴你什麼？只要找到它們「第一個不同的字元」，就得到一條順序規則：前者的字元 < 後者的字元。這些規則的集合，就像一張有向圖。" },
+      { level: 2, type: "logic", message: "把每個出現過的字母當成節點，每條順序規則 a < b 當成一條邊 a → b，然後對這張圖做拓撲排序（Kahn 演算法）。如果排序結果沒有包含所有字母，代表圖裡有環，順序矛盾，回傳 \"\"。" },
+      { level: 3, type: "code-hint", message: "建圖時只比較「相鄰」的單字。特別注意：若前一個單字比後一個長、而且後一個單字是前一個的前綴（例如 [\"abc\",\"ab\"]），直接回傳 \"\"。為了符合本站「字典序最小」的規則，Kahn 演算法中不要用一般佇列，改用最小堆（heapq）每次取出入度為 0 的最小字母。時間 O(總字元數 + 字母數 + 邊數)。" }
+    ],
+    starter: "def alien_order(words):\n    # 回傳字母順序（字典序最小的合法順序）；矛盾則回傳 \"\"\n    pass\n",
+    runner: {
+      fn: "alien_order",
+      cases: [
+        { args: [["wrt","wrf","er","ett","rftt"]], expect: "\"wertf\"" },
+        { args: [["z","x"]], expect: "\"zx\"" },
+        { args: [["z","x","z"]], expect: "\"\"" },
+        { args: [["abc","ab"]], expect: "\"\"" },
+        { args: [["ab","ac"]], expect: "\"abc\"" },
+        { args: [["za","zb","ca","cb"]], expect: "\"abzc\"" },
+        { args: [["a"]], expect: "\"a\"" }
+      ]
+    }
+  },
   {
     id: 261,
     title: "Graph Valid Tree",
@@ -1317,12 +1391,226 @@ const BLIND_75 = [
     }
   },
   // --- Linked List (6) ---
-  { id: 206, title: "Reverse Linked List", slug: "reverse-linked-list", topic: "Linked List", diff: "Easy" },
-  { id: 141, title: "Linked List Cycle", slug: "linked-list-cycle", topic: "Linked List", diff: "Easy" },
-  { id: 21,  title: "Merge Two Sorted Lists", slug: "merge-two-sorted-lists", topic: "Linked List", diff: "Easy" },
-  { id: 23,  title: "Merge K Sorted Lists", slug: "merge-k-sorted-lists", topic: "Linked List", diff: "Hard" },
-  { id: 19,  title: "Remove Nth Node From End of List", slug: "remove-nth-node-from-end-of-list", topic: "Linked List", diff: "Medium" },
-  { id: 143, title: "Reorder List", slug: "reorder-list", topic: "Linked List", diff: "Medium" },
+  {
+    id: 206,
+    title: "Reverse Linked List",
+    slug: "reverse-linked-list",
+    topic: "Linked List",
+    diff: "Easy",
+    description: "給定一個單向鏈結串列的頭節點 head，請將串列反轉，並回傳反轉後的頭節點。\n\n【本站格式】鏈結串列以陣列表示（空串列為 []）。系統會在呼叫你的函式前，把陣列轉成 ListNode 串列（欄位 val、next，已內建，不需自行定義）；你回傳 ListNode 後，系統會自動轉回陣列比對。",
+    examples: [
+      "Input:  head = [1,2,3,4,5]\nOutput: [5,4,3,2,1]",
+      "Input:  head = [1,2]\nOutput: [2,1]",
+      "Input:  head = []\nOutput: []"
+    ],
+    constraints: [
+      "串列的節點數量範圍是 [0, 5000]",
+      "-5000 <= Node.val <= 5000",
+      "進階：試著同時寫出迭代與遞迴兩種版本。"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "要反轉一條鏈，每個節點的 next 指標都要「掉頭」指向前一個節點。問題是：一旦你改掉了 next，後面的節點該怎麼找回來？" },
+      { level: 2, type: "logic", message: "走訪時用三個指標：prev（已反轉部分的頭，初始為 None）、curr（目前節點）、nxt（先暫存 curr.next）。每一步把 curr.next 指向 prev，然後 prev、curr 一起前進一格。" },
+      { level: 3, type: "code-hint", message: "while curr：nxt = curr.next；curr.next = prev；prev = curr；curr = nxt。迴圈結束時 prev 就是新的頭節點。時間 O(n)、空間 O(1)。遞迴版本則是先反轉 head.next 之後的部分，再讓 head.next.next = head 並把 head.next 設為 None。" }
+    ],
+    starter: "# ListNode 已由系統提供：ListNode(val, next)\ndef reverse_list(head):\n    # 回傳反轉後的頭節點\n    pass\n",
+    runner: {
+      fn: "reverse_list",
+      types: {"args":["list"],"ret":"list"},
+      cases: [
+        { args: [[1,2,3,4,5]], expect: "[5,4,3,2,1]" },
+        { args: [[1,2]], expect: "[2,1]" },
+        { args: [[]], expect: "[]" },
+        { args: [[1]], expect: "[1]" },
+        { args: [[1,2,3]], expect: "[3,2,1]" }
+      ]
+    }
+  },
+  {
+    id: 141,
+    title: "Linked List Cycle",
+    slug: "linked-list-cycle",
+    topic: "Linked List",
+    diff: "Easy",
+    description: "給定一個鏈結串列的頭節點 head，請判斷串列中是否有環。如果串列中存在某個節點，可以透過連續追蹤 next 指標再次到達，則表示有環。如果有環回傳 true，否則回傳 false。\n\n【本站格式】測資以 {\"vals\": [...], \"pos\": k} 表示：vals 是節點的值，pos 表示串列尾端節點的 next 指向索引 k 的節點（pos = -1 代表無環）。系統會依此建好串列（可能有環）再傳給你的函式，pos 不會傳給你。",
+    examples: [
+      "Input:  vals = [3,2,0,-4], pos = 1\nOutput: true\nExplanation: 尾端節點連回索引 1 的節點，形成一個環。",
+      "Input:  vals = [1,2], pos = 0\nOutput: true",
+      "Input:  vals = [1], pos = -1\nOutput: false"
+    ],
+    constraints: [
+      "串列的節點數量範圍是 [0, 10^4]",
+      "-10^5 <= Node.val <= 10^5",
+      "進階：你能用 O(1)（常數）空間解決嗎？"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "最直覺的做法是記錄「走過的節點」，如果又遇到同一個節點，就有環。這需要額外空間。有沒有不用額外空間的方法？想像兩個人在操場上跑步，速度不同。" },
+      { level: 2, type: "logic", message: "快慢指標（Floyd 龜兔賽跑）：慢指標每次走 1 步，快指標每次走 2 步。如果有環，快指標最終一定會從後面追上慢指標；如果沒有環，快指標會先走到尾端（None）。" },
+      { level: 3, type: "code-hint", message: "slow = fast = head；while fast and fast.next：slow = slow.next；fast = fast.next.next；若 slow is fast 回傳 True。迴圈結束代表走到尾端，回傳 False。注意比較的是「節點本身（is）」而不是節點的值。時間 O(n)、空間 O(1)。" }
+    ],
+    starter: "# ListNode 已由系統提供：ListNode(val, next)\ndef has_cycle(head):\n    # 回傳串列是否有環\n    pass\n",
+    runner: {
+      fn: "has_cycle",
+      types: {"args":["cyclelist"]},
+      cases: [
+        { args: [{"vals":[3,2,0,-4],"pos":1}], expect: "true" },
+        { args: [{"vals":[1,2],"pos":0}], expect: "true" },
+        { args: [{"vals":[1],"pos":-1}], expect: "false" },
+        { args: [{"vals":[],"pos":-1}], expect: "false" },
+        { args: [{"vals":[1,2,3,4,5],"pos":-1}], expect: "false" },
+        { args: [{"vals":[1,2,3,4,5],"pos":4}], expect: "true" },
+        { args: [{"vals":[1],"pos":0}], expect: "true" }
+      ]
+    }
+  },
+  {
+    id: 21,
+    title: "Merge Two Sorted Lists",
+    slug: "merge-two-sorted-lists",
+    topic: "Linked List",
+    diff: "Easy",
+    description: "給定兩個已經由小到大排序的鏈結串列 list1 和 list2。請把它們合併成一個新的排序串列（透過拼接兩個串列的節點），並回傳合併後串列的頭節點。\n\n【本站格式】鏈結串列以陣列表示（空串列為 []）。系統會在呼叫你的函式前，把陣列轉成 ListNode 串列（欄位 val、next，已內建，不需自行定義）；你回傳 ListNode 後，系統會自動轉回陣列比對。",
+    examples: [
+      "Input:  list1 = [1,2,4], list2 = [1,3,4]\nOutput: [1,1,2,3,4,4]",
+      "Input:  list1 = [], list2 = []\nOutput: []",
+      "Input:  list1 = [], list2 = [0]\nOutput: [0]"
+    ],
+    constraints: [
+      "兩個串列的節點數量範圍都是 [0, 50]",
+      "-100 <= Node.val <= 100",
+      "list1 與 list2 皆為非遞減排序"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "這跟合併排序（merge sort）的「合併」步驟一模一樣：每次從兩條串列的頭部挑出較小的那個，接到結果後面。" },
+      { level: 2, type: "logic", message: "使用一個「虛擬頭節點」（dummy）簡化邊界處理，再用一個 tail 指標代表結果串列的尾端。比較兩個串列目前的節點值，把較小者接到 tail.next，並讓該串列前進一格。" },
+      { level: 3, type: "code-hint", message: "while list1 and list2：比較 list1.val 與 list2.val，較小者接到 tail 後，tail 前進。迴圈結束時至多有一條串列還有剩，直接 tail.next = list1 or list2（整條接上即可）。回傳 dummy.next。時間 O(m + n)、空間 O(1)。" }
+    ],
+    starter: "# ListNode 已由系統提供：ListNode(val, next)\ndef merge_two_lists(list1, list2):\n    # 回傳合併後的頭節點\n    pass\n",
+    runner: {
+      fn: "merge_two_lists",
+      types: {"args":["list","list"],"ret":"list"},
+      cases: [
+        { args: [[1,2,4],[1,3,4]], expect: "[1,1,2,3,4,4]" },
+        { args: [[],[]], expect: "[]" },
+        { args: [[],[0]], expect: "[0]" },
+        { args: [[5],[1,2,4]], expect: "[1,2,4,5]" },
+        { args: [[1,1],[1,1]], expect: "[1,1,1,1]" },
+        { args: [[2],[1]], expect: "[1,2]" }
+      ]
+    }
+  },
+  {
+    id: 23,
+    title: "Merge K Sorted Lists",
+    slug: "merge-k-sorted-lists",
+    topic: "Linked List",
+    diff: "Hard",
+    description: "給定一個包含 k 個鏈結串列的陣列 lists，每個串列都已經由小到大排序。請把所有串列合併成一個排序串列，並回傳合併後的頭節點。\n\n【本站格式】lists 以「陣列的陣列」表示，系統會把每個內層陣列轉成 ListNode 串列，你收到的是一個 ListNode（或 None）的 Python list。",
+    examples: [
+      "Input:  lists = [[1,4,5],[1,3,4],[2,6]]\nOutput: [1,1,2,3,4,4,5,6]",
+      "Input:  lists = []\nOutput: []",
+      "Input:  lists = [[]]\nOutput: []"
+    ],
+    constraints: [
+      "k == lists.length",
+      "0 <= k <= 10^4",
+      "0 <= lists[i].length <= 500",
+      "-10^4 <= lists[i][j] <= 10^4",
+      "lists[i] 依升序排序",
+      "所有 lists[i].length 的總和不超過 10^4"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "先想最簡單的做法：兩兩合併（Merge Two Sorted Lists）。但如果一條一條依序合併，前面的結果會被重複走很多次。有沒有辦法每次「直接挑出所有串列頭部中最小的那個」？" },
+      { level: 2, type: "logic", message: "用最小堆（min-heap）：把每條串列的頭節點放進堆，每次彈出最小的節點接到結果後面，並把該節點的下一個節點推入堆。堆的大小最多是 k，所以每次操作 O(log k)。另一個思路是「分治」：把串列兩兩配對合併，重複直到剩下一條。" },
+      { level: 3, type: "code-hint", message: "heapq 比較元組時，若值相同會去比較 ListNode 本身而報錯，所以請放入 (node.val, index, node)，用不重複的 index 當作平手時的比較依據。總時間 O(N log k)，N 是所有節點總數。" }
+    ],
+    starter: "# ListNode 已由系統提供：ListNode(val, next)\ndef merge_k_lists(lists):\n    # lists 是 ListNode 的 Python list（元素可能為 None）\n    pass\n",
+    runner: {
+      fn: "merge_k_lists",
+      types: {"args":["listarr"],"ret":"list"},
+      cases: [
+        { args: [[[1,4,5],[1,3,4],[2,6]]], expect: "[1,1,2,3,4,4,5,6]" },
+        { args: [[]], expect: "[]" },
+        { args: [[[]]], expect: "[]" },
+        { args: [[[1],[0]]], expect: "[0,1]" },
+        { args: [[[],[1],[]]], expect: "[1]" },
+        { args: [[[-2,-1,-1,-1],[],[3]]], expect: "[-2,-1,-1,-1,3]" }
+      ]
+    }
+  },
+  {
+    id: 19,
+    title: "Remove Nth Node From End of List",
+    slug: "remove-nth-node-from-end-of-list",
+    topic: "Linked List",
+    diff: "Medium",
+    description: "給定一個鏈結串列的頭節點 head，請移除串列「倒數第 n 個」節點，並回傳新的頭節點。\n\n【本站格式】鏈結串列以陣列表示（空串列為 []）。系統會在呼叫你的函式前，把陣列轉成 ListNode 串列（欄位 val、next，已內建，不需自行定義）；你回傳 ListNode 後，系統會自動轉回陣列比對。",
+    examples: [
+      "Input:  head = [1,2,3,4,5], n = 2\nOutput: [1,2,3,5]",
+      "Input:  head = [1], n = 1\nOutput: []",
+      "Input:  head = [1,2], n = 1\nOutput: [1]"
+    ],
+    constraints: [
+      "串列的節點數量為 sz",
+      "1 <= sz <= 30",
+      "0 <= Node.val <= 100",
+      "1 <= n <= sz",
+      "進階：你能只掃描一次串列就完成嗎？"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "「倒數第 n 個」需要知道串列總長度。如果不想先走一遍算長度，能不能用兩個指標，讓它們之間永遠保持固定的距離？" },
+      { level: 2, type: "logic", message: "快慢雙指針：先讓 fast 指標往前走 n 步，之後 fast 與 slow 一起前進。當 fast 走到尾端時，slow 恰好停在「要被刪除節點的前一個」。" },
+      { level: 3, type: "code-hint", message: "因為可能要刪除頭節點本身，請使用虛擬頭節點 dummy（dummy.next = head）。slow = fast = dummy；fast 先走 n + 1 步（或 n 步並檢查邊界），再同步前進直到 fast 為 None，最後 slow.next = slow.next.next。回傳 dummy.next。只需一次掃描。" }
+    ],
+    starter: "# ListNode 已由系統提供：ListNode(val, next)\ndef remove_nth_from_end(head, n):\n    # 回傳刪除倒數第 n 個節點後的頭節點\n    pass\n",
+    runner: {
+      fn: "remove_nth_from_end",
+      types: {"args":["list","json"],"ret":"list"},
+      cases: [
+        { args: [[1,2,3,4,5],2], expect: "[1,2,3,5]" },
+        { args: [[1],1], expect: "[]" },
+        { args: [[1,2],1], expect: "[1]" },
+        { args: [[1,2],2], expect: "[2]" },
+        { args: [[1,2,3],3], expect: "[2,3]" },
+        { args: [[1,2,3,4,5],5], expect: "[2,3,4,5]" },
+        { args: [[1,2,3,4,5],1], expect: "[1,2,3,4]" }
+      ]
+    }
+  },
+  {
+    id: 143,
+    title: "Reorder List",
+    slug: "reorder-list",
+    topic: "Linked List",
+    diff: "Medium",
+    description: "給定一個單向鏈結串列 L0 → L1 → … → Ln-1 → Ln，請將它重新排列成 L0 → Ln → L1 → Ln-1 → L2 → Ln-2 → …。你不可以只是修改節點的值，必須實際更改節點之間的連結。\n\n【本站判題規則】原題函式沒有回傳值，本站請在完成後 return head（頭節點）。\n\n【本站格式】鏈結串列以陣列表示（空串列為 []）。系統會在呼叫你的函式前，把陣列轉成 ListNode 串列（欄位 val、next，已內建，不需自行定義）；你回傳 ListNode 後，系統會自動轉回陣列比對。",
+    examples: [
+      "Input:  head = [1,2,3,4]\nOutput: [1,4,2,3]",
+      "Input:  head = [1,2,3,4,5]\nOutput: [1,5,2,4,3]"
+    ],
+    constraints: [
+      "串列的節點數量範圍是 [1, 5 * 10^4]",
+      "1 <= Node.val <= 1000"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "目標順序是「頭、尾、頭的下一個、尾的前一個…」。單向鏈結串列不能從尾巴往回走，那要怎麼拿到「倒數第 k 個」節點？" },
+      { level: 2, type: "logic", message: "三個步驟組合：①用快慢指針找到串列的中點，把串列切成前後兩半；②把後半段反轉（Reverse Linked List）；③把前半段與反轉後的後半段「交錯合併」。" },
+      { level: 3, type: "code-hint", message: "找中點：slow、fast 起點都是 head，fast 每次走 2 步，結束時 slow 就是中點，令 second = slow.next 並 slow.next = None 切斷。反轉 second 後，用兩個指標 first、second 交錯：先暫存各自的 next，再做 first.next = second、second.next = tmp1 的連接。時間 O(n)、空間 O(1)。最後別忘了 return head。" }
+    ],
+    starter: "# ListNode 已由系統提供：ListNode(val, next)\ndef reorder_list(head):\n    # 原地重新排列，並回傳 head\n    return head\n",
+    runner: {
+      fn: "reorder_list",
+      types: {"args":["list"],"ret":"list"},
+      cases: [
+        { args: [[1,2,3,4]], expect: "[1,4,2,3]" },
+        { args: [[1,2,3,4,5]], expect: "[1,5,2,4,3]" },
+        { args: [[1]], expect: "[1]" },
+        { args: [[1,2]], expect: "[1,2]" },
+        { args: [[1,2,3]], expect: "[1,3,2]" },
+        { args: [[1,2,3,4,5,6]], expect: "[1,6,2,5,3,4]" }
+      ]
+    }
+  },
   // --- Matrix (4) ---
   {
     id: 73,
@@ -1779,24 +2067,603 @@ const BLIND_75 = [
       ]
     }
   },
-  { id: 271, title: "Encode and Decode Strings", slug: "encode-and-decode-strings", topic: "String", diff: "Medium" },
+  {
+    id: 271,
+    title: "Encode and Decode Strings",
+    slug: "encode-and-decode-strings",
+    topic: "String",
+    diff: "Medium",
+    description: "請設計一個演算法，把「字串列表」編碼成「單一字串」，這個編碼後的字串會被傳送到另一端，再被解碼還原成原本的字串列表。請實作 encode(strs) → str 與 decode(s) → list[str]。\n\n注意：字串中可能包含任何字元（包含數字、'#'、逗號、冒號等），所以不能用某個特殊字元當分隔符而假設它不會出現在字串裡；也不可以使用任何序列化的內建函式（如 eval、json）。\n\n【本站判題規則】系統會對每筆測資執行 decode(encode(strs))，檢查結果是否與原列表完全相同。",
+    examples: [
+      "Input:  strs = [\"lint\",\"code\",\"love\",\"you\"]\nOutput: [\"lint\",\"code\",\"love\",\"you\"]\nExplanation: decode(encode(strs)) 必須還原出原列表。",
+      "Input:  strs = [\"we\",\"say\",\":\",\"yes\"]\nOutput: [\"we\",\"say\",\":\",\"yes\"]"
+    ],
+    constraints: [
+      "0 <= strs.length < 100",
+      "0 <= strs[i].length < 200",
+      "strs[i] 可以包含任何 ASCII 字元"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "如果用某個符號（例如逗號）把字串接起來，萬一字串本身就含有這個符號，解碼時就會切錯。你需要的是一種「不管內容是什麼，都能無歧義地切開」的方法。" },
+      { level: 2, type: "logic", message: "經典做法是「長度前綴」：對每個字串，先寫下它的長度，再接一個固定的分隔符（例如 '#'），然後接字串本身。解碼時先讀長度、再「照長度」取出內容，內容裡長得再像分隔符也不會影響。" },
+      { level: 3, type: "code-hint", message: "encode：''.join(str(len(s)) + '#' + s for s in strs)。decode：用索引 i 掃描；從 i 開始找到下一個 '#'，位置為 j；length = int(s[i:j])；字串內容 = s[j+1 : j+1+length]；然後 i = j + 1 + length。注意：找 '#' 要從目前的 i 開始（長度數字之後的第一個 '#'），不要被內容中的 '#' 干擾。" }
+    ],
+    starter: "def encode(strs):\n    # 把字串列表編碼成單一字串\n    pass\n\ndef decode(s):\n    # 把編碼字串還原成字串列表\n    pass\n",
+    runner: {
+      fn: "encode",
+      expr: "decode(encode(a0))",
+      cases: [
+        { args: [["lint","code","love","you"]], expect: "[\"lint\",\"code\",\"love\",\"you\"]" },
+        { args: [["we","say",":","yes"]], expect: "[\"we\",\"say\",\":\",\"yes\"]" },
+        { args: [[""]], expect: "[\"\"]" },
+        { args: [[]], expect: "[]" },
+        { args: [["#","4#abc","",":;"]], expect: "[\"#\",\"4#abc\",\"\",\":;\"]" },
+        { args: [["a","","b"]], expect: "[\"a\",\"\",\"b\"]" },
+        { args: [["10#aaaaaaaaaa","3#","#3"]], expect: "[\"10#aaaaaaaaaa\",\"3#\",\"#3\"]" }
+      ]
+    }
+  },
   // --- Tree (11) ---
-  { id: 104, title: "Maximum Depth of Binary Tree", slug: "maximum-depth-of-binary-tree", topic: "Tree", diff: "Easy" },
-  { id: 100, title: "Same Tree", slug: "same-tree", topic: "Tree", diff: "Easy" },
-  { id: 226, title: "Invert Binary Tree", slug: "invert-binary-tree", topic: "Tree", diff: "Easy" },
-  { id: 124, title: "Binary Tree Maximum Path Sum", slug: "binary-tree-maximum-path-sum", topic: "Tree", diff: "Hard" },
-  { id: 102, title: "Binary Tree Level Order Traversal", slug: "binary-tree-level-order-traversal", topic: "Tree", diff: "Medium" },
-  { id: 297, title: "Serialize and Deserialize Binary Tree", slug: "serialize-and-deserialize-binary-tree", topic: "Tree", diff: "Hard" },
-  { id: 572, title: "Subtree of Another Tree", slug: "subtree-of-another-tree", topic: "Tree", diff: "Easy" },
-  { id: 105, title: "Construct Binary Tree from Preorder and Inorder Traversal", slug: "construct-binary-tree-from-preorder-and-inorder-traversal", topic: "Tree", diff: "Medium" },
-  { id: 98,  title: "Validate Binary Search Tree", slug: "validate-binary-search-tree", topic: "Tree", diff: "Medium" },
-  { id: 230, title: "Kth Smallest Element in a BST", slug: "kth-smallest-element-in-a-bst", topic: "Tree", diff: "Medium" },
-  { id: 235, title: "Lowest Common Ancestor of a Binary Search Tree", slug: "lowest-common-ancestor-of-a-binary-search-tree", topic: "Tree", diff: "Medium" },
+  {
+    id: 104,
+    title: "Maximum Depth of Binary Tree",
+    slug: "maximum-depth-of-binary-tree",
+    topic: "Tree",
+    diff: "Easy",
+    description: "給定一棵二元樹的根節點 root，請回傳它的「最大深度」。最大深度是指從根節點到最遠葉節點的最長路徑上的節點數量。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；若題目要求回傳樹，請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  root = [3,9,20,null,null,15,7]\nOutput: 3",
+      "Input:  root = [1,null,2]\nOutput: 2"
+    ],
+    constraints: [
+      "樹的節點數量範圍是 [0, 10^4]",
+      "-100 <= Node.val <= 100"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "一棵樹的深度可以用它的子樹來定義。如果你已經知道左子樹和右子樹各自的最大深度，整棵樹的最大深度是多少？" },
+      { level: 2, type: "logic", message: "遞迴：空節點的深度是 0；否則深度 = 1 + max(左子樹深度, 右子樹深度)。這是樹的 DFS（深度優先搜尋）最基本的形式。" },
+      { level: 3, type: "code-hint", message: "def max_depth(root)：if root is None: return 0；return 1 + max(max_depth(root.left), max_depth(root.right))。也可以用 BFS 逐層走訪，統計總共有幾層。時間 O(n)、空間 O(h)（h 為樹高，遞迴堆疊）。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef max_depth(root):\n    # 回傳二元樹的最大深度\n    pass\n",
+    runner: {
+      fn: "max_depth",
+      types: {"args":["tree"]},
+      cases: [
+        { args: [[3,9,20,null,null,15,7]], expect: "3" },
+        { args: [[1,null,2]], expect: "2" },
+        { args: [[]], expect: "0" },
+        { args: [[1]], expect: "1" },
+        { args: [[1,2,3,4,null,null,5]], expect: "3" }
+      ]
+    }
+  },
+  {
+    id: 100,
+    title: "Same Tree",
+    slug: "same-tree",
+    topic: "Tree",
+    diff: "Easy",
+    description: "給定兩棵二元樹的根節點 p 和 q，請判斷這兩棵樹是否「相同」。相同的定義是：結構完全一樣，且對應節點的值也都相同。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；若題目要求回傳樹，請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  p = [1,2,3], q = [1,2,3]\nOutput: true",
+      "Input:  p = [1,2], q = [1,null,2]\nOutput: false\nExplanation: 結構不同：2 在 p 是左孩子，在 q 是右孩子。",
+      "Input:  p = [1,2,1], q = [1,1,2]\nOutput: false"
+    ],
+    constraints: [
+      "兩棵樹的節點數量範圍都是 [0, 100]",
+      "-10^4 <= Node.val <= 10^4"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "兩棵樹相同，意味著「根相同」、「左子樹相同」、「右子樹相同」三件事都成立。這是不是又讓你想到遞迴？" },
+      { level: 2, type: "logic", message: "同時走訪兩棵樹。遞迴基底：兩個節點都是空 → 相同；只有一個是空 → 不同；兩個都不空但值不同 → 不同。否則繼續比較左右子樹，兩邊都相同才算相同。" },
+      { level: 3, type: "code-hint", message: "if not p and not q: return True；if not p or not q: return False；if p.val != q.val: return False；return is_same_tree(p.left, q.left) and is_same_tree(p.right, q.right)。時間 O(n)。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef is_same_tree(p, q):\n    # 回傳兩棵樹是否相同\n    pass\n",
+    runner: {
+      fn: "is_same_tree",
+      types: {"args":["tree","tree"]},
+      cases: [
+        { args: [[1,2,3],[1,2,3]], expect: "true" },
+        { args: [[1,2],[1,null,2]], expect: "false" },
+        { args: [[1,2,1],[1,1,2]], expect: "false" },
+        { args: [[],[]], expect: "true" },
+        { args: [[1],[]], expect: "false" },
+        { args: [[1,2,3,4],[1,2,3,4]], expect: "true" }
+      ]
+    }
+  },
+  {
+    id: 226,
+    title: "Invert Binary Tree",
+    slug: "invert-binary-tree",
+    topic: "Tree",
+    diff: "Easy",
+    description: "給定一棵二元樹的根節點 root，請將這棵樹「左右翻轉」（每個節點的左右子樹互換），並回傳翻轉後的根節點。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；若題目要求回傳樹，請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  root = [4,2,7,1,3,6,9]\nOutput: [4,7,2,9,6,3,1]",
+      "Input:  root = [2,1,3]\nOutput: [2,3,1]",
+      "Input:  root = []\nOutput: []"
+    ],
+    constraints: [
+      "樹的節點數量範圍是 [0, 100]",
+      "-100 <= Node.val <= 100"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "翻轉整棵樹，其實就是「對每一個節點，把它的左右孩子互換」。這個動作需要對每個節點都做一次。" },
+      { level: 2, type: "logic", message: "遞迴：先處理當前節點（或先遞迴處理子樹，順序都可以）——把 left 與 right 互換，然後對兩個子樹遞迴翻轉。空節點直接回傳 None。" },
+      { level: 3, type: "code-hint", message: "if root is None: return None；root.left, root.right = invert_tree(root.right), invert_tree(root.left)；return root。也可以用 BFS 佇列逐層處理。時間 O(n)、空間 O(h)。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef invert_tree(root):\n    # 回傳翻轉後的根節點\n    pass\n",
+    runner: {
+      fn: "invert_tree",
+      types: {"args":["tree"],"ret":"tree"},
+      cases: [
+        { args: [[4,2,7,1,3,6,9]], expect: "[4,7,2,9,6,3,1]" },
+        { args: [[2,1,3]], expect: "[2,3,1]" },
+        { args: [[]], expect: "[]" },
+        { args: [[1,2]], expect: "[1,null,2]" },
+        { args: [[1,null,2]], expect: "[1,2]" },
+        { args: [[1,2,3,4,5,null,6]], expect: "[1,3,2,6,null,5,4]" }
+      ]
+    }
+  },
+  {
+    id: 124,
+    title: "Binary Tree Maximum Path Sum",
+    slug: "binary-tree-maximum-path-sum",
+    topic: "Tree",
+    diff: "Hard",
+    description: "二元樹中的「路徑」是一串相鄰節點的序列，序列中每對相鄰節點之間都有一條邊；同一個節點在路徑中最多出現一次，路徑不一定要經過根節點，且至少包含一個節點。路徑的「路徑和」是路徑上所有節點值的總和。給定二元樹的根節點 root，請回傳任何非空路徑的「最大路徑和」。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；若題目要求回傳樹，請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  root = [1,2,3]\nOutput: 6\nExplanation: 最佳路徑是 2 → 1 → 3，和為 6。",
+      "Input:  root = [-10,9,20,null,null,15,7]\nOutput: 42\nExplanation: 最佳路徑是 15 → 20 → 7，和為 42。"
+    ],
+    constraints: [
+      "樹的節點數量範圍是 [1, 3 * 10^4]",
+      "-1000 <= Node.val <= 1000"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "考慮「以某個節點為『最高點（轉折點）』的路徑」：它可以向左子樹延伸一段、也可以向右子樹延伸一段。這樣的路徑和是多少？" },
+      { level: 2, type: "logic", message: "對每個節點，定義 gain(node) = 從該節點「往下走單邊」能得到的最大路徑和。經過該節點的最佳完整路徑 = node.val + max(0, gain(左)) + max(0, gain(右))；負的貢獻直接捨棄（用 0 代替）。" },
+      { level: 3, type: "code-hint", message: "後序遞迴：left = max(0, gain(node.left))、right = max(0, gain(node.right))。用一個全域（或 nonlocal）變數 best 記錄 node.val + left + right 的最大值；函式回傳給父節點的是 node.val + max(left, right)（因為父節點只能接一邊）。答案是 best。時間 O(n)。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef max_path_sum(root):\n    # 回傳最大路徑和\n    pass\n",
+    runner: {
+      fn: "max_path_sum",
+      types: {"args":["tree"]},
+      cases: [
+        { args: [[1,2,3]], expect: "6" },
+        { args: [[-10,9,20,null,null,15,7]], expect: "42" },
+        { args: [[-3]], expect: "-3" },
+        { args: [[2,-1]], expect: "2" },
+        { args: [[5,4,8,11,null,13,4,7,2,null,null,null,1]], expect: "48" },
+        { args: [[-2,-1]], expect: "-1" }
+      ]
+    }
+  },
+  {
+    id: 102,
+    title: "Binary Tree Level Order Traversal",
+    slug: "binary-tree-level-order-traversal",
+    topic: "Tree",
+    diff: "Medium",
+    description: "給定一棵二元樹的根節點 root，請回傳其節點值的「層序走訪」結果（由上到下、每一層由左到右），以「每層一個陣列」的方式表示。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；若題目要求回傳樹，請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  root = [3,9,20,null,null,15,7]\nOutput: [[3],[9,20],[15,7]]",
+      "Input:  root = [1]\nOutput: [[1]]",
+      "Input:  root = []\nOutput: []"
+    ],
+    constraints: [
+      "樹的節點數量範圍是 [0, 2000]",
+      "-1000 <= Node.val <= 1000"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "「一層一層」往下走，是廣度優先搜尋（BFS）的特徵。BFS 通常需要用什麼資料結構來保存「接下來要處理的節點」？" },
+      { level: 2, type: "logic", message: "使用佇列（queue）。先把根節點放進去；每一輪先記下「目前佇列的大小」（也就是這一層的節點數），處理剛好這麼多個節點，並把它們的左右孩子加入佇列。每一輪處理的節點就構成一層。" },
+      { level: 3, type: "code-hint", message: "from collections import deque。while q：size = len(q)；level = []；for _ in range(size)：node = q.popleft()；level.append(node.val)；若有孩子就 append 進 q；最後把 level 加入結果。別忘了先判斷 root 為空的情況。時間 O(n)。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef level_order(root):\n    # 回傳每一層節點值組成的二維陣列\n    pass\n",
+    runner: {
+      fn: "level_order",
+      types: {"args":["tree"]},
+      cases: [
+        { args: [[3,9,20,null,null,15,7]], expect: "[[3],[9,20],[15,7]]" },
+        { args: [[1]], expect: "[[1]]" },
+        { args: [[]], expect: "[]" },
+        { args: [[1,2,3,4,5]], expect: "[[1],[2,3],[4,5]]" },
+        { args: [[1,null,2,null,3]], expect: "[[1],[2],[3]]" }
+      ]
+    }
+  },
+  {
+    id: 297,
+    title: "Serialize and Deserialize Binary Tree",
+    slug: "serialize-and-deserialize-binary-tree",
+    topic: "Tree",
+    diff: "Hard",
+    description: "序列化是把資料結構轉換成可以儲存或傳輸的字串，反序列化則是把字串還原成原本的資料結構。請設計一個演算法，可以把二元樹序列化成字串，再從字串反序列化還原成「相同的」二元樹。你可以自由決定字串格式，只要兩個函式互相配合即可。\n\n【本站判題規則】請實作 serialize(root) → str 與 deserialize(data) → TreeNode。系統會對每筆測資執行 deserialize(serialize(root))，並檢查還原後的樹是否與原樹相同。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；serialize 會收到 TreeNode 根節點；deserialize 請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  root = [1,2,3,null,null,4,5]\nOutput: [1,2,3,null,null,4,5]\nExplanation: 序列化再反序列化之後，應得到同一棵樹。",
+      "Input:  root = []\nOutput: []"
+    ],
+    constraints: [
+      "樹的節點數量範圍是 [0, 10^4]",
+      "-1000 <= Node.val <= 1000",
+      "不可使用全域變數或靜態成員來儲存狀態，序列化函式必須是無狀態的"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "字串裡必須同時記錄「節點的值」與「樹的結構」。想想看，只記錄值的話（例如只存前序走訪），能不能唯一還原出一棵樹？缺少了什麼資訊？" },
+      { level: 2, type: "logic", message: "前序走訪（根、左、右）搭配「空節點標記」（例如 '#'）就能唯一決定一棵樹：每個節點先輸出自己的值，再輸出左子樹，再輸出右子樹，遇到空節點輸出一個特殊符號。節點之間用分隔符（例如逗號）隔開。" },
+      { level: 3, type: "code-hint", message: "serialize：遞迴前序，空節點輸出 '#'，最後用 ',' 連接。deserialize：把字串 split(',') 之後放進一個迭代器（或用索引），遞迴讀取：讀到 '#' 回傳 None；否則建立節點，依序遞迴建立左子樹、右子樹。BFS 層序版本也是可行的做法。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef serialize(root):\n    # 回傳代表這棵樹的字串\n    pass\n\ndef deserialize(data):\n    # 由 serialize 產生的字串還原成二元樹，回傳根節點\n    pass\n",
+    runner: {
+      fn: "serialize",
+      types: {"args":["tree"],"ret":"tree"},
+      expr: "deserialize(serialize(a0))",
+      cases: [
+        { args: [[1,2,3,null,null,4,5]], expect: "[1,2,3,null,null,4,5]" },
+        { args: [[]], expect: "[]" },
+        { args: [[1]], expect: "[1]" },
+        { args: [[1,2]], expect: "[1,2]" },
+        { args: [[1,null,2,3]], expect: "[1,null,2,3]" },
+        { args: [[5,4,7,3,null,2,null,-1,null,9]], expect: "[5,4,7,3,null,2,null,-1,null,9]" }
+      ]
+    }
+  },
+  {
+    id: 572,
+    title: "Subtree of Another Tree",
+    slug: "subtree-of-another-tree",
+    topic: "Tree",
+    diff: "Easy",
+    description: "給定兩棵二元樹 root 和 subRoot，如果 root 中存在一棵子樹，其結構與節點值都與 subRoot 完全相同，回傳 true，否則回傳 false。root 的子樹是指 root 中某個節點，連同它所有的後代節點所構成的樹（root 本身也算自己的子樹）。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；若題目要求回傳樹，請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  root = [3,4,5,1,2], subRoot = [4,1,2]\nOutput: true",
+      "Input:  root = [3,4,5,1,2,null,null,null,null,0], subRoot = [4,1,2]\nOutput: false\nExplanation: root 中以 4 為根的子樹多了一個節點 0，與 subRoot 不相同。"
+    ],
+    constraints: [
+      "root 的節點數量範圍是 [1, 2000]",
+      "subRoot 的節點數量範圍是 [1, 1000]",
+      "-10^4 <= root.val, subRoot.val <= 10^4"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "這題可以拆成兩個小問題：①判斷兩棵樹是否「完全相同」（Same Tree）。②在 root 的每一個節點上，都試試看以它為根的子樹是否與 subRoot 相同。" },
+      { level: 2, type: "logic", message: "寫一個輔助函式 same(a, b)（就是 Same Tree 的解法）。主函式：若 root 為空回傳 False；若 same(root, sub_root) 為真回傳 True；否則遞迴檢查 root 的左子樹或右子樹是否包含 sub_root。" },
+      { level: 3, type: "code-hint", message: "is_subtree(root, sub)：return same(root, sub) or is_subtree(root.left, sub) or is_subtree(root.right, sub)（root 為 None 時回傳 False）。時間 O(m × n)。進階：可以把兩棵樹序列化成字串後做子字串比對（注意要加上分隔符與空節點標記，避免 12 與 2 之類的誤判）。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef is_subtree(root, sub_root):\n    # 回傳 root 是否包含與 sub_root 相同的子樹\n    pass\n",
+    runner: {
+      fn: "is_subtree",
+      types: {"args":["tree","tree"]},
+      cases: [
+        { args: [[3,4,5,1,2],[4,1,2]], expect: "true" },
+        { args: [[3,4,5,1,2,null,null,null,null,0],[4,1,2]], expect: "false" },
+        { args: [[1,1],[1]], expect: "true" },
+        { args: [[1,2,3],[3]], expect: "true" },
+        { args: [[1,2,3],[2,1]], expect: "false" },
+        { args: [[12],[2]], expect: "false" }
+      ]
+    }
+  },
+  {
+    id: 105,
+    title: "Construct Binary Tree from Preorder and Inorder Traversal",
+    slug: "construct-binary-tree-from-preorder-and-inorder-traversal",
+    topic: "Tree",
+    diff: "Medium",
+    description: "給定兩個整數陣列 preorder 和 inorder，其中 preorder 是一棵二元樹的前序走訪結果，inorder 是同一棵樹的中序走訪結果。請建構並回傳這棵二元樹的根節點。樹中所有節點值互不相同。\n\n【本站格式】preorder 與 inorder 以一般陣列傳入；請回傳 TreeNode 根節點，系統會把它轉成層序陣列比對（TreeNode 已內建，欄位 val、left、right）。",
+    examples: [
+      "Input:  preorder = [3,9,20,15,7], inorder = [9,3,15,20,7]\nOutput: [3,9,20,null,null,15,7]",
+      "Input:  preorder = [-1], inorder = [-1]\nOutput: [-1]"
+    ],
+    constraints: [
+      "1 <= preorder.length <= 3000",
+      "inorder.length == preorder.length",
+      "-3000 <= preorder[i], inorder[i] <= 3000",
+      "preorder 與 inorder 都沒有重複的值",
+      "inorder 一定是同一棵樹的中序走訪，preorder 一定是其前序走訪"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "前序走訪的第一個元素一定是整棵樹的根。拿到根之後，中序走訪裡「根的左邊」就是左子樹的所有節點，「根的右邊」就是右子樹的所有節點。" },
+      { level: 2, type: "logic", message: "遞迴建樹：取出 preorder 的下一個值作為根；在 inorder 中找到它的位置 idx，idx 左邊的元素個數就是左子樹的大小。先建左子樹，再建右子樹（因為前序是「根、左、右」，依序消耗 preorder 即可）。" },
+      { level: 3, type: "code-hint", message: "先用 Hash Map 記錄 inorder 中「值 → 索引」，避免每次線性搜尋。build(lo, hi) 表示處理 inorder[lo..hi]：若 lo > hi 回傳 None；root_val = preorder[pre_idx]，pre_idx += 1；mid = index[root_val]；root.left = build(lo, mid-1)；root.right = build(mid+1, hi)。注意一定要「先左後右」。時間 O(n)。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef build_tree(preorder, inorder):\n    # 回傳建構出的二元樹根節點\n    pass\n",
+    runner: {
+      fn: "build_tree",
+      types: {"ret":"tree"},
+      cases: [
+        { args: [[3,9,20,15,7],[9,3,15,20,7]], expect: "[3,9,20,null,null,15,7]" },
+        { args: [[-1],[-1]], expect: "[-1]" },
+        { args: [[1,2],[2,1]], expect: "[1,2]" },
+        { args: [[1,2],[1,2]], expect: "[1,null,2]" },
+        { args: [[1,2,3],[3,2,1]], expect: "[1,2,null,3]" },
+        { args: [[1,2,4,5,3,6,7],[4,2,5,1,6,3,7]], expect: "[1,2,3,4,5,6,7]" }
+      ]
+    }
+  },
+  {
+    id: 98,
+    title: "Validate Binary Search Tree",
+    slug: "validate-binary-search-tree",
+    topic: "Tree",
+    diff: "Medium",
+    description: "給定一棵二元樹的根節點 root，請判斷它是否是一棵有效的二元搜尋樹（BST）。有效 BST 的定義：①節點的左子樹只包含「小於」該節點值的節點 ②節點的右子樹只包含「大於」該節點值的節點 ③左右子樹本身也必須是二元搜尋樹。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；若題目要求回傳樹，請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  root = [2,1,3]\nOutput: true",
+      "Input:  root = [5,1,4,null,null,3,6]\nOutput: false\nExplanation: 根節點是 5，但右子樹裡有節點 3，比 5 小，違反 BST 的規則。"
+    ],
+    constraints: [
+      "樹的節點數量範圍是 [1, 10^4]",
+      "-2^31 <= Node.val <= 2^31 - 1"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "只檢查「每個節點大於左孩子、小於右孩子」是不夠的！例如某個節點的右孩子的左孩子，必須同時大於祖先節點。所以每個節點需要知道的是「它被允許的值範圍」。" },
+      { level: 2, type: "logic", message: "遞迴時傳下去一個合法區間 (low, high)：根節點的區間是 (−∞, +∞)；走到左孩子時，上界更新為父節點的值；走到右孩子時，下界更新為父節點的值。節點值必須嚴格落在 (low, high) 之內。" },
+      { level: 3, type: "code-hint", message: "另一個等價做法：BST 的「中序走訪」結果一定是嚴格遞增的。所以可以做中序走訪並記錄前一個值 prev，只要當前值 <= prev 就不是 BST。邊界值測資（例如節點值剛好是 2^31 - 1）要注意不要用錯初始值。時間 O(n)。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef is_valid_bst(root):\n    # 回傳是否為有效的二元搜尋樹\n    pass\n",
+    runner: {
+      fn: "is_valid_bst",
+      types: {"args":["tree"]},
+      cases: [
+        { args: [[2,1,3]], expect: "true" },
+        { args: [[5,1,4,null,null,3,6]], expect: "false" },
+        { args: [[1,1]], expect: "false" },
+        { args: [[5,4,6,null,null,3,7]], expect: "false" },
+        { args: [[2147483647]], expect: "true" },
+        { args: [[3,1,5,0,2,4,6]], expect: "true" },
+        { args: [[32,26,47,19,null,null,56,null,27]], expect: "false" }
+      ]
+    }
+  },
+  {
+    id: 230,
+    title: "Kth Smallest Element in a BST",
+    slug: "kth-smallest-element-in-a-bst",
+    topic: "Tree",
+    diff: "Medium",
+    description: "給定一棵二元搜尋樹（BST）的根節點 root 和一個整數 k，請回傳樹中所有節點值裡「第 k 小」的值（k 從 1 開始計算）。\n\n【本站格式】二元樹以 LeetCode 的層序陣列表示（null 代表空節點，空樹為 []）。系統會在呼叫你的函式前，把陣列轉成 TreeNode（欄位 val、left、right，已內建，不需自行定義）；若題目要求回傳樹，請回傳 TreeNode 根節點。",
+    examples: [
+      "Input:  root = [3,1,4,null,2], k = 1\nOutput: 1",
+      "Input:  root = [5,3,6,2,4,null,null,1], k = 3\nOutput: 3"
+    ],
+    constraints: [
+      "樹的節點數量為 n",
+      "1 <= k <= n <= 10^4",
+      "0 <= Node.val <= 10^4",
+      "進階：如果 BST 會經常被修改（插入／刪除），而你需要頻繁地查詢第 k 小的值，你要如何優化？"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "BST 有一個非常重要的性質：對它做「中序走訪」（左、根、右），得到的節點值是由小到大排序的。" },
+      { level: 2, type: "logic", message: "做中序走訪，並計數走訪到第幾個節點；當計數到達 k 時，當前節點的值就是答案，可以提前結束，不用走完整棵樹。" },
+      { level: 3, type: "code-hint", message: "迭代版：用堆疊模擬中序走訪——不斷往左走並把節點推入堆疊；無法再往左時彈出節點（這就是下一個最小值），計數 k 遞減；到 0 時回傳該節點的值；否則轉向它的右子樹。時間 O(h + k)。進階：可以讓每個節點額外記錄子樹大小，這樣就能像二分搜尋一樣在 O(h) 找到第 k 小。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef kth_smallest(root, k):\n    # 回傳 BST 中第 k 小的值\n    pass\n",
+    runner: {
+      fn: "kth_smallest",
+      types: {"args":["tree","json"]},
+      cases: [
+        { args: [[3,1,4,null,2],1], expect: "1" },
+        { args: [[5,3,6,2,4,null,null,1],3], expect: "3" },
+        { args: [[1],1], expect: "1" },
+        { args: [[2,1,3],2], expect: "2" },
+        { args: [[2,1,3],3], expect: "3" },
+        { args: [[5,3,6,2,4,null,null,1],6], expect: "6" }
+      ]
+    }
+  },
+  {
+    id: 235,
+    title: "Lowest Common Ancestor of a Binary Search Tree",
+    slug: "lowest-common-ancestor-of-a-binary-search-tree",
+    topic: "Tree",
+    diff: "Medium",
+    description: "給定一棵二元搜尋樹（BST）以及其中兩個節點，請找出這兩個節點的「最近共同祖先」（LCA）。LCA 的定義是：樹中同時擁有這兩個節點作為後代（一個節點也可以是它自己的後代）的、深度最大的節點。\n\n【本站格式】為了方便傳遞，p 與 q 以「節點的值」傳入（整數），請回傳最近共同祖先節點的「值」（整數）。樹中所有節點值互不相同，且 p、q 一定存在於樹中。\n\n【本站格式】二元搜尋樹以 LeetCode 的層序陣列表示（null 代表空節點），系統會轉成 TreeNode（欄位 val、left、right，已內建）。",
+    examples: [
+      "Input:  root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 8\nOutput: 6\nExplanation: 2 與 8 的最近共同祖先是 6。",
+      "Input:  root = [6,2,8,0,4,7,9,null,null,3,5], p = 2, q = 4\nOutput: 2\nExplanation: 一個節點可以是自己的祖先，所以 2 與 4 的 LCA 是 2。"
+    ],
+    constraints: [
+      "樹的節點數量範圍是 [2, 10^5]",
+      "-10^9 <= Node.val <= 10^9",
+      "所有 Node.val 互不相同",
+      "p != q，且 p 與 q 都存在於 BST 中"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "一般二元樹找 LCA 需要遍歷整棵樹，但這是 BST！BST 的「左小右大」性質能告訴你往哪個方向走。" },
+      { level: 2, type: "logic", message: "從根節點出發：如果 p 與 q 都比目前節點小，LCA 一定在左子樹；如果都比目前節點大，LCA 在右子樹；否則（一個大一個小，或有一個等於目前節點），目前節點就是「分岔點」，也就是 LCA。" },
+      { level: 3, type: "code-hint", message: "迭代版：while root：if p < root.val and q < root.val: root = root.left；elif p > root.val and q > root.val: root = root.right；else: return root.val。時間 O(h)、空間 O(1)。" }
+    ],
+    starter: "# TreeNode 已由系統提供：TreeNode(val, left, right)\ndef lowest_common_ancestor(root, p, q):\n    # p、q 是節點的值；回傳最近共同祖先節點的值\n    pass\n",
+    runner: {
+      fn: "lowest_common_ancestor",
+      types: {"args":["tree","json","json"]},
+      cases: [
+        { args: [[6,2,8,0,4,7,9,null,null,3,5],2,8], expect: "6" },
+        { args: [[6,2,8,0,4,7,9,null,null,3,5],2,4], expect: "2" },
+        { args: [[2,1],2,1], expect: "2" },
+        { args: [[6,2,8,0,4,7,9,null,null,3,5],3,5], expect: "4" },
+        { args: [[6,2,8,0,4,7,9,null,null,3,5],0,5], expect: "2" },
+        { args: [[6,2,8,0,4,7,9,null,null,3,5],7,9], expect: "8" }
+      ]
+    }
+  },
   // --- Trie (3) ---
-  { id: 208, title: "Implement Trie (Prefix Tree)", slug: "implement-trie-prefix-tree", topic: "Trie", diff: "Medium" },
-  { id: 211, title: "Design Add and Search Words Data Structure", slug: "design-add-and-search-words-data-structure", topic: "Trie", diff: "Medium" },
-  { id: 212, title: "Word Search II", slug: "word-search-ii", topic: "Trie", diff: "Hard" },
+  {
+    id: 208,
+    title: "Implement Trie (Prefix Tree)",
+    slug: "implement-trie-prefix-tree",
+    topic: "Trie",
+    diff: "Medium",
+    description: "Trie（前綴樹）是一種用來高效儲存與檢索字串集合的樹狀資料結構，常用於自動完成與拼字檢查。請實作 Trie 類別：\n• Trie()：初始化一棵空的前綴樹。\n• insert(word)：把字串 word 插入前綴樹。\n• search(word)：如果 word 曾被插入前綴樹，回傳 true，否則回傳 false。\n• starts_with(prefix)：如果曾被插入的某個字串以 prefix 為前綴，回傳 true，否則回傳 false。\n\n【本站判題格式】這是設計題：系統會依序建立你的類別、再依測資給定的操作序列呼叫對應的方法（方法名稱一律使用 snake_case），並把每個操作的回傳值組成陣列比對（沒有回傳值的操作以 null 表示）。",
+    examples: [
+      "Input:  [\"Trie\",\"insert\",\"search\",\"search\",\"starts_with\",\"insert\",\"search\"]\n        [[],[\"apple\"],[\"apple\"],[\"app\"],[\"app\"],[\"app\"],[\"app\"]]\nOutput: [null,null,true,false,true,null,true]"
+    ],
+    constraints: [
+      "1 <= word.length, prefix.length <= 2000",
+      "word 與 prefix 只包含小寫英文字母",
+      "insert、search、starts_with 的總呼叫次數最多 3 * 10^4"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "要快速判斷「某個字串或前綴是否存在」，可以把字串的每個字元當作樹的一條邊：共用相同前綴的字串，會共用樹上同一段路徑。" },
+      { level: 2, type: "logic", message: "每個節點保存「子節點的映射」（字元 → 節點）以及一個布林值 is_end，表示「有某個單字剛好在這個節點結束」。insert 沿著字元一路往下建立缺少的節點；search 與 starts_with 都是沿著路徑往下走，差別只在於最後要不要檢查 is_end。" },
+      { level: 3, type: "code-hint", message: "寫一個內部輔助方法 _find(s)：從根節點出發沿著 s 的字元往下走，走不下去就回傳 None，否則回傳最後的節點。search(word) = (node := _find(word)) is not None and node.is_end；starts_with(prefix) = _find(prefix) is not None。每個操作的時間是 O(字串長度)。" }
+    ],
+    starter: "class Trie:\n    def __init__(self):\n        pass\n\n    def insert(self, word):\n        pass\n\n    def search(self, word):\n        pass\n\n    def starts_with(self, prefix):\n        pass\n",
+    runner: {
+      fn: "Trie",
+      mode: "ops",
+      cases: [
+        { ops: ["Trie","insert","search","search","starts_with","insert","search"], args: [[],["apple"],["apple"],["app"],["app"],["app"],["app"]], expect: "[null,null,true,false,true,null,true]" },
+        { ops: ["Trie","search","starts_with","insert","starts_with","search"], args: [[],["a"],["a"],["a"],["a"],["a"]], expect: "[null,false,false,null,true,true]" },
+        { ops: ["Trie","insert","insert","search","search","starts_with","starts_with","search"], args: [[],["car"],["card"],["car"],["card"],["ca"],["cat"],["care"]], expect: "[null,null,null,true,true,true,false,false]" },
+        { ops: ["Trie","insert","starts_with","starts_with","search"], args: [[],["hello"],["hell"],["helloo"],["hell"]], expect: "[null,null,true,false,false]" }
+      ]
+    }
+  },
+  {
+    id: 211,
+    title: "Design Add and Search Words Data Structure",
+    slug: "design-add-and-search-words-data-structure",
+    topic: "Trie",
+    diff: "Medium",
+    description: "請設計一個資料結構，支援「新增單字」與「搜尋單字」。搜尋的字串可以包含萬用字元 '.'，它可以代表任何一個字母。請實作 WordDictionary 類別：\n• WordDictionary()：初始化物件。\n• add_word(word)：將 word 加入資料結構。\n• search(word)：如果資料結構中存在與 word 匹配的字串，回傳 true，否則回傳 false。word 中可能包含一些 '.'，每個 '.' 可以代表任何一個字母。\n\n【本站判題格式】這是設計題：系統會依序建立你的類別、再依測資給定的操作序列呼叫對應的方法（方法名稱一律使用 snake_case），並把每個操作的回傳值組成陣列比對（沒有回傳值的操作以 null 表示）。",
+    examples: [
+      "Input:  [\"WordDictionary\",\"add_word\",\"add_word\",\"add_word\",\"search\",\"search\",\"search\",\"search\"]\n        [[],[\"bad\"],[\"dad\"],[\"mad\"],[\"pad\"],[\"bad\"],[\".ad\"],[\"b..\"]]\nOutput: [null,null,null,null,false,true,true,true]"
+    ],
+    constraints: [
+      "1 <= word.length <= 25",
+      "add_word 的 word 只包含小寫英文字母",
+      "search 的 word 只包含小寫英文字母與 '.'",
+      "search 中最多有 2 個 '.'",
+      "add_word 與 search 的總呼叫次數最多 10^4"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "這題是 Trie 的延伸。單純的字串比對在遇到 '.' 時會有很多種可能，Trie 能幫你把「有哪些候選的下一個字母」組織起來。" },
+      { level: 2, type: "logic", message: "把單字插入 Trie。搜尋時用遞迴 DFS：遇到一般字母就沿著對應的子節點往下；遇到 '.' 就「嘗試目前節點所有的子節點」，只要有任何一條路徑成功就回傳 true。走到字串結尾時，要檢查該節點是否為某個單字的結尾。" },
+      { level: 3, type: "code-hint", message: "search 可以寫成 dfs(i, node)：若 i == len(word) 回傳 node.is_end；若 word[i] == '.' 則對 node 的每個子節點呼叫 dfs(i + 1, child) 並用 any() 彙整；否則若 word[i] 在 node 的子節點中就繼續往下，不在就回傳 false。因為最多 2 個 '.'，分支數有限，效率可接受。" }
+    ],
+    starter: "class WordDictionary:\n    def __init__(self):\n        pass\n\n    def add_word(self, word):\n        pass\n\n    def search(self, word):\n        pass\n",
+    runner: {
+      fn: "WordDictionary",
+      mode: "ops",
+      cases: [
+        { ops: ["WordDictionary","add_word","add_word","add_word","search","search","search","search"], args: [[],["bad"],["dad"],["mad"],["pad"],["bad"],[".ad"],["b.."]], expect: "[null,null,null,null,false,true,true,true]" },
+        { ops: ["WordDictionary","add_word","search","search","search"], args: [[],["a"],["."],["a"],["aa"]], expect: "[null,null,true,true,false]" },
+        { ops: ["WordDictionary","add_word","add_word","search","search","search","search"], args: [[],["at"],["and"],["a"],[".at"],["an."],["a.d."]], expect: "[null,null,null,false,false,true,false]" },
+        { ops: ["WordDictionary","search","add_word","search","search"], args: [[],["a"],["abc"],["a.c"],["..."]], expect: "[null,false,null,true,true]" }
+      ]
+    }
+  },
+  {
+    id: 212,
+    title: "Word Search II",
+    slug: "word-search-ii",
+    topic: "Trie",
+    diff: "Hard",
+    description: "給定一個 m × n 的字元網格 board 和一個單字列表 words，請回傳網格中「所有出現過」的單字。每個單字必須由「依序相鄰」的格子（水平或垂直相鄰）中的字母組成，且同一個單字在一條路徑中不能重複使用同一個格子。\n\n【本站判題規則】請把結果依字典序由小到大排序後回傳，每個單字只出現一次。",
+    examples: [
+      "Input:  board = [[\"o\",\"a\",\"a\",\"n\"],[\"e\",\"t\",\"a\",\"e\"],[\"i\",\"h\",\"k\",\"r\"],[\"i\",\"f\",\"l\",\"v\"]], words = [\"oath\",\"pea\",\"eat\",\"rain\"]\nOutput: [\"eat\",\"oath\"]",
+      "Input:  board = [[\"a\",\"b\"],[\"c\",\"d\"]], words = [\"abcb\"]\nOutput: []"
+    ],
+    constraints: [
+      "m == board.length，n == board[i].length",
+      "1 <= m, n <= 12",
+      "board[i][j] 是小寫英文字母",
+      "1 <= words.length <= 3 * 10^4",
+      "1 <= words[i].length <= 10",
+      "words[i] 只包含小寫英文字母",
+      "words 中所有字串互不相同"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "如果對每個單字各做一次 Word Search（DFS），單字很多時會非常慢，因為相同的前綴被重複搜尋了很多次。能不能讓所有單字「共用」搜尋過程？" },
+      { level: 2, type: "logic", message: "把所有單字建成一棵 Trie，然後只做一輪 DFS：從網格的每個格子出發，沿著 Trie 同步往下走。如果目前的路徑在 Trie 中已經沒有對應的子節點，立刻剪枝（不用再往下搜）。走到某個標記為「單字結尾」的節點，就找到了一個答案。" },
+      { level: 3, type: "code-hint", message: "DFS(i, j, node)：取 c = board[i][j]，若 c 不在 node 的子節點中就返回；移到子節點 nxt，若 nxt 有單字就加入答案集合（可以順手清掉標記避免重複加入）；暫時把格子標記為已訪問，往四個方向遞迴，最後還原。進階剪枝：若某個 Trie 節點的子樹已經沒有剩餘單字，就把它從父節點刪掉。最後把答案排序。" }
+    ],
+    starter: "def find_words(board, words):\n    # 回傳 board 中出現過的單字，依字典序排序\n    pass\n",
+    runner: {
+      fn: "find_words",
+      cases: [
+        { args: [[["o","a","a","n"],["e","t","a","e"],["i","h","k","r"],["i","f","l","v"]],["oath","pea","eat","rain"]], expect: "[\"eat\",\"oath\"]" },
+        { args: [[["a","b"],["c","d"]],["abcb"]], expect: "[]" },
+        { args: [[["a"]],["a"]], expect: "[\"a\"]" },
+        { args: [[["a","a"]],["aaa"]], expect: "[]" },
+        { args: [[["a","b"],["a","a"]],["aba","baa","bab","aaab","aaa","aaaa","aaba"]], expect: "[\"aaa\",\"aaab\",\"aaba\",\"aba\",\"baa\"]" },
+        { args: [[["a","b","c"],["a","e","d"],["a","f","g"]],["abcdefg","gfedcbaaa","eaabcdgfa","befa","dgc","ade"]], expect: "[\"abcdefg\",\"befa\",\"eaabcdgfa\",\"gfedcbaaa\"]" }
+      ]
+    }
+  },
   // --- Heap (2) ---
-  { id: 347, title: "Top K Frequent Elements", slug: "top-k-frequent-elements", topic: "Heap", diff: "Medium" },
-  { id: 295, title: "Find Median from Data Stream", slug: "find-median-from-data-stream", topic: "Heap", diff: "Hard" }
+  {
+    id: 347,
+    title: "Top K Frequent Elements",
+    slug: "top-k-frequent-elements",
+    topic: "Heap",
+    diff: "Medium",
+    description: "給定一個整數陣列 nums 和一個整數 k，請回傳出現頻率最高的前 k 個元素。測資保證答案是唯一的。\n\n【本站判題規則】請把結果由小到大排序後回傳。",
+    examples: [
+      "Input:  nums = [1,1,1,2,2,3], k = 2\nOutput: [1,2]",
+      "Input:  nums = [1], k = 1\nOutput: [1]"
+    ],
+    constraints: [
+      "1 <= nums.length <= 10^5",
+      "-10^4 <= nums[i] <= 10^4",
+      "k 的範圍是 [1, 陣列中不同元素的個數]",
+      "保證答案是唯一的",
+      "進階：演算法的時間複雜度必須優於 O(n log n)。"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "第一步一定是統計每個數字出現的次數。接下來的問題是：如何從「（數字, 次數）」中，挑出次數最多的前 k 個，而不用把全部排序？" },
+      { level: 2, type: "logic", message: "兩種優於 O(n log n) 的思路：①用大小為 k 的「最小堆」，堆裡始終保留目前頻率最高的 k 個，容量超過 k 就彈出頻率最小的，時間 O(n log k)。②桶排序：頻率最大不會超過 n，開 n + 1 個桶，第 i 個桶放「出現 i 次」的數字，從最大的桶往小的桶收集直到湊滿 k 個，時間 O(n)。" },
+      { level: 3, type: "code-hint", message: "桶排序：count = Counter(nums)；buckets = [[] for _ in range(len(nums) + 1)]；for 數字, 次數 in count.items()：buckets[次數].append(數字)；然後從 i = n 往 1 走訪，把桶中的數字依序加入結果，湊滿 k 個就停。別忘了最後依本站規則排序。" }
+    ],
+    starter: "def top_k_frequent(nums, k):\n    # 回傳出現頻率最高的 k 個元素，由小到大排序\n    pass\n",
+    runner: {
+      fn: "top_k_frequent",
+      cases: [
+        { args: [[1,1,1,2,2,3],2], expect: "[1,2]" },
+        { args: [[1],1], expect: "[1]" },
+        { args: [[4,1,-1,2,-1,2,3],2], expect: "[-1,2]" },
+        { args: [[5,5,5,3,3,1],1], expect: "[5]" },
+        { args: [[1,2],2], expect: "[1,2]" },
+        { args: [[3,0,1,0],1], expect: "[0]" }
+      ]
+    }
+  },
+  {
+    id: 295,
+    title: "Find Median from Data Stream",
+    slug: "find-median-from-data-stream",
+    topic: "Heap",
+    diff: "Hard",
+    description: "中位數是有序整數列表中位於中間的那個數；如果列表長度為偶數，中位數是中間兩個數的平均值。請實作 MedianFinder 類別：\n• MedianFinder()：初始化物件。\n• add_num(num)：把資料流中的整數 num 加入資料結構。\n• find_median()：回傳目前所有元素的中位數（誤差在 10^-5 之內的答案都會被接受）。\n\n【本站判題格式】這是設計題：系統會依序建立你的類別、再依測資給定的操作序列呼叫對應的方法（方法名稱一律使用 snake_case），並把每個操作的回傳值組成陣列比對（沒有回傳值的操作以 null 表示）。 回傳值若為整數值（如 2.0）會被視為 2。",
+    examples: [
+      "Input:  [\"MedianFinder\",\"add_num\",\"add_num\",\"find_median\",\"add_num\",\"find_median\"]\n        [[],[1],[2],[],[3],[]]\nOutput: [null,null,null,1.5,null,2]\nExplanation: 加入 1、2 之後中位數是 (1+2)/2 = 1.5；再加入 3 之後中位數是 2。"
+    ],
+    constraints: [
+      "-10^5 <= num <= 10^5",
+      "呼叫 find_median 時，資料結構中至少有一個元素",
+      "add_num 與 find_median 的總呼叫次數最多 5 * 10^4",
+      "進階：如果資料流中所有數字都在 [0, 100] 內，你要如何優化？"
+    ],
+    hints: [
+      { level: 1, type: "concept", message: "每次都排序再取中間值太慢（O(n log n)）。想想看，我們真正需要知道的只有「中間的那一個（或兩個）數」，不需要整個序列完全排序。" },
+      { level: 2, type: "logic", message: "把資料分成兩半：較小的一半放進「最大堆」（堆頂是這一半的最大值），較大的一半放進「最小堆」（堆頂是這一半的最小值）。兩個堆的大小始終保持相等或相差 1，中位數就直接由兩個堆頂決定。" },
+      { level: 3, type: "code-hint", message: "Python 的 heapq 只有最小堆，最大堆的做法是存入「負值」。add_num：先把 num 推入 small（存 −num），再把 small 的堆頂搬到 large，若 large 比 small 大就再搬一個回來，以維持平衡。find_median：兩堆大小相同則取兩個堆頂平均；否則取元素較多的那個堆的堆頂。add_num 為 O(log n)，find_median 為 O(1)。" }
+    ],
+    starter: "class MedianFinder:\n    def __init__(self):\n        pass\n\n    def add_num(self, num):\n        pass\n\n    def find_median(self):\n        pass\n",
+    runner: {
+      fn: "MedianFinder",
+      mode: "ops",
+      cases: [
+        { ops: ["MedianFinder","add_num","add_num","find_median","add_num","find_median"], args: [[],[1],[2],[],[3],[]], expect: "[null,null,null,1.5,null,2]" },
+        { ops: ["MedianFinder","add_num","find_median"], args: [[],[-1],[]], expect: "[null,null,-1]" },
+        { ops: ["MedianFinder","add_num","add_num","add_num","add_num","find_median","add_num","find_median"], args: [[],[6],[10],[2],[6],[],[5],[]], expect: "[null,null,null,null,null,6,null,6]" },
+        { ops: ["MedianFinder","add_num","add_num","find_median","add_num","find_median","add_num","find_median"], args: [[],[-1],[-2],[],[-3],[],[-4],[]], expect: "[null,null,null,-1.5,null,-2,null,-2.5]" },
+        { ops: ["MedianFinder","add_num","add_num","add_num","find_median","add_num","add_num","find_median"], args: [[],[0],[0],[0],[],[100000],[-100000],[]], expect: "[null,null,null,null,0,null,null,0]" }
+      ]
+    }
+  }
 ];
