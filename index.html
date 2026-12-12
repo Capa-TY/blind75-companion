@@ -65,6 +65,9 @@
         <button class="filter-btn" data-filter="solved">已解出</button>
         <button class="filter-btn filter-star" data-filter="starred" id="filter-starred">★ 待複習 <span id="star-count">0</span></button>
       </div>
+      <button class="tool-btn" id="export-btn" title="把完成狀態、星號與程式草稿存成 JSON 檔備份">⬇ 匯出進度</button>
+      <button class="tool-btn" id="import-btn" title="從備份檔還原（與目前進度合併）">⬆ 匯入進度</button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
       <button class="reset-btn" id="reset-btn" title="清除本地進度紀錄">重置進度</button>
     </section>
 
@@ -229,6 +232,83 @@
     $("#search-input").addEventListener("input", (e) => {
       keyword = e.target.value.trim().toLowerCase();
       renderTable();
+    });
+
+    /* ---------- 匯出／匯入進度（備份用 JSON）----------
+       內容：完成題號、標星題號、各題程式草稿。不含 AI 金鑰與對話紀錄。 */
+    const BACKUP_APP = "blind75-companion";
+    const DRAFT_PREFIX = "blind75_draft_";
+
+    function collectDrafts() {
+      const drafts = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(DRAFT_PREFIX)) {
+          const id = k.slice(DRAFT_PREFIX.length);
+          const code = localStorage.getItem(k);
+          if (/^\d+$/.test(id) && code && code.trim()) drafts[id] = code;
+        }
+      }
+      return drafts;
+    }
+
+    $("#export-btn").addEventListener("click", () => {
+      const data = {
+        app: BACKUP_APP,
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        solved: [...solved].sort((a, b) => a - b),
+        starred: [...starred].sort((a, b) => a - b),
+        drafts: collectDrafts()
+      };
+      const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const d = new Date();
+      const stamp = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+      a.href = url;
+      a.download = `blind75-progress-${stamp}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    });
+
+    $("#import-btn").addEventListener("click", () => $("#import-file").click());
+
+    $("#import-file").addEventListener("change", (e) => {
+      const file = e.target.files && e.target.files[0];
+      e.target.value = "";
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onerror = () => alert("讀取檔案失敗，請再試一次。");
+      reader.onload = () => {
+        let data;
+        try { data = JSON.parse(reader.result); } catch { alert("這不是有效的 JSON 檔案。"); return; }
+        if (!data || data.app !== BACKUP_APP || !Array.isArray(data.solved) || !Array.isArray(data.starred)) {
+          alert("這不是 Blind 75 陪練系統匯出的備份檔。");
+          return;
+        }
+        const valid = new Set(BLIND_75.map((q) => q.id));
+        const keep = (arr) => arr.filter((id) => Number.isInteger(id) && valid.has(id));
+        const newSolved = keep(data.solved).filter((id) => !solved.has(id));
+        const newStarred = keep(data.starred).filter((id) => !starred.has(id));
+        const drafts = data.drafts && typeof data.drafts === "object" ? data.drafts : {};
+        const newDrafts = Object.keys(drafts).filter((id) =>
+          valid.has(Number(id)) && typeof drafts[id] === "string" && !localStorage.getItem(DRAFT_PREFIX + id));
+        if (!confirm(
+          `即將與目前進度合併（不會刪除現有資料）：\n` +
+          `・新增完成 ${newSolved.length} 題\n・新增標星 ${newStarred.length} 題\n・還原程式草稿 ${newDrafts.length} 題（已有草稿的不會被覆蓋）\n\n確定匯入嗎？`
+        )) return;
+        newSolved.forEach((id) => solved.add(id));
+        newStarred.forEach((id) => starred.add(id));
+        newDrafts.forEach((id) => localStorage.setItem(DRAFT_PREFIX + id, drafts[id]));
+        persist();
+        persistStars();
+        renderAll();
+        alert("匯入完成！");
+      };
+      reader.readAsText(file);
     });
 
     $("#reset-btn").addEventListener("click", () => {
