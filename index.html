@@ -63,6 +63,7 @@
         <button class="filter-btn is-active" data-filter="all">全部</button>
         <button class="filter-btn" data-filter="unsolved">未解出</button>
         <button class="filter-btn" data-filter="solved">已解出</button>
+        <button class="filter-btn filter-star" data-filter="starred" id="filter-starred">★ 待複習 <span id="star-count">0</span></button>
       </div>
       <button class="reset-btn" id="reset-btn" title="清除本地進度紀錄">重置進度</button>
     </section>
@@ -72,6 +73,7 @@
       <table class="progress-table">
         <thead>
           <tr>
+            <th class="col-star" title="標星＝不太會、之後要複習">★</th>
             <th class="col-status">狀態</th>
             <th class="col-id">題號</th>
             <th class="col-title">題目</th>
@@ -81,7 +83,7 @@
         </thead>
         <tbody id="progress-body"></tbody>
       </table>
-      <p class="table-empty" id="table-empty" hidden>找不到符合的題目。</p>
+      <p class="table-empty" id="table-empty" hidden>找不到符合的題目。（「待複習」篩選為空？在題目前面點 ☆ 就能標星。）</p>
       <noscript>
         <p class="table-empty">本頁面需要 JavaScript 才能渲染進度表與紀錄成就。</p>
       </noscript>
@@ -104,6 +106,10 @@
 
     const STORAGE_KEY = "blind75_solved";
     const solved = new Set(JSON.parse(localStorage.getItem(STORAGE_KEY) || "[]"));
+    /* ★ 標星＝「不太會、之後要複習」的題目，獨立於完成狀態，重置進度時不會被清除 */
+    const STAR_KEY = "blind75_starred";
+    let starred;
+    try { starred = new Set(JSON.parse(localStorage.getItem(STAR_KEY) || "[]")); } catch { starred = new Set(); }
     let activeFilter = "all";
     let keyword = "";
 
@@ -111,6 +117,10 @@
 
     function persist() {
       localStorage.setItem(STORAGE_KEY, JSON.stringify([...solved]));
+    }
+
+    function persistStars() {
+      localStorage.setItem(STAR_KEY, JSON.stringify([...starred]));
     }
 
     function renderBadges(count) {
@@ -153,6 +163,7 @@
       const rows = BLIND_75.filter((q) => {
         if (activeFilter === "solved" && !solved.has(q.id)) return false;
         if (activeFilter === "unsolved" && solved.has(q.id)) return false;
+        if (activeFilter === "starred" && !starred.has(q.id)) return false;
         if (keyword && !`${q.id} ${q.title}`.toLowerCase().includes(keyword)) return false;
         return true;
       });
@@ -160,7 +171,12 @@
       $("#progress-body").innerHTML = rows.map((q) => {
         const online = Boolean(q.description);
         return `
-        <tr class="${solved.has(q.id) ? "row-solved" : ""}">
+        <tr class="${solved.has(q.id) ? "row-solved" : ""} ${starred.has(q.id) ? "row-starred" : ""}">
+          <td class="col-star">
+            <button type="button" class="star-btn ${starred.has(q.id) ? "is-on" : ""}" data-id="${q.id}"
+                    aria-pressed="${starred.has(q.id)}" aria-label="${starred.has(q.id) ? "取消標星" : "標星"}：${q.title}"
+                    title="${starred.has(q.id) ? "取消標星" : "標星（之後複習）"}">${starred.has(q.id) ? "★" : "☆"}</button>
+          </td>
           <td class="col-status">
             <input type="checkbox" class="status-check" data-id="${q.id}" ${solved.has(q.id) ? "checked" : ""}
                    aria-label="標記 ${q.title} 的完成狀態">
@@ -181,6 +197,7 @@
       renderStats(count);
       renderTopics();
       renderTable();
+      $("#star-count").textContent = starred.size;
     }
 
     $("#progress-body").addEventListener("change", (e) => {
@@ -189,6 +206,16 @@
       e.target.checked ? solved.add(id) : solved.delete(id);
       persist();
       renderAll();
+    });
+
+    $("#progress-body").addEventListener("click", (e) => {
+      const btn = e.target.closest(".star-btn");
+      if (!btn) return;
+      const id = Number(btn.dataset.id);
+      starred.has(id) ? starred.delete(id) : starred.add(id);
+      persistStars();
+      $("#star-count").textContent = starred.size;
+      renderTable();
     });
 
     document.querySelector(".filters").addEventListener("click", (e) => {

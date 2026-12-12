@@ -49,6 +49,7 @@
       </div>
 
       <header class="panel-header">
+        <button type="button" class="star-btn star-btn-lg" id="q-star" aria-pressed="false" title="標星（不太會，之後複習）" hidden>☆</button>
         <span class="diff-pill" id="q-diff" hidden></span>
         <h1 class="question-title" id="q-title">載入中…</h1>
         <span class="topic-chip" id="q-topic" hidden></span>
@@ -173,6 +174,29 @@
       diffEl.hidden = false;
       topicEl.textContent = q.topic;
       topicEl.hidden = false;
+      initStar(q);
+    }
+
+    /* ★ 標星：與首頁共用 localStorage（blind75_starred） */
+    function initStar(q) {
+      const STAR_KEY = "blind75_starred";
+      const btn = document.getElementById("q-star");
+      const read = () => { try { return new Set(JSON.parse(localStorage.getItem(STAR_KEY) || "[]")); } catch { return new Set(); } };
+      const paint = () => {
+        const on = read().has(q.id);
+        btn.textContent = on ? "★" : "☆";
+        btn.classList.toggle("is-on", on);
+        btn.setAttribute("aria-pressed", String(on));
+        btn.title = on ? "取消標星" : "標星（不太會，之後複習）";
+      };
+      btn.hidden = false;
+      paint();
+      btn.addEventListener("click", () => {
+        const set = read();
+        set.has(q.id) ? set.delete(q.id) : set.add(q.id);
+        localStorage.setItem(STAR_KEY, JSON.stringify([...set]));
+        paint();
+      });
     }
 
     function renderProblem() {
