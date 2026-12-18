@@ -115,12 +115,12 @@
   };
 
   /* ---------- 小狗 SVG（原創 Q 版博美） ---------- */
-  var OR = "#F2A04A", OR2 = "#E58B2E", CR = "#FFF1DC", PK = "#FF9DB0", INK = "#2B2024";
+  var OR = "#FBFCFF", OR2 = "#BFCBE0", CR = "#FFEFD8", PK = "#FF9DB0", INK = "#2B2024";
   function svg() {
     return '<svg class="pet-svg" viewBox="0 0 200 200" aria-hidden="true" focusable="false">' +
       '<g class="jumper"><g class="bob">' +
         /* 尾巴 */
-        '<g class="tail"><circle cx="170" cy="150" r="17" fill="' + OR + '"/><circle cx="181" cy="132" r="14" fill="' + OR + '"/><circle cx="176" cy="116" r="12" fill="' + CR + '"/><circle cx="164" cy="146" r="12" fill="' + OR2 + '" opacity=".5"/></g>' +
+        '<g class="tail"><circle cx="170" cy="150" r="17" fill="' + OR + '"/><circle cx="181" cy="132" r="14" fill="' + OR + '"/><circle cx="176" cy="116" r="12" fill="' + OR + '"/><circle cx="164" cy="146" r="12" fill="' + OR2 + '" opacity=".3"/></g>' +
         /* 身體 */
         '<g class="body"><ellipse cx="100" cy="158" rx="46" ry="32" fill="' + OR + '"/><ellipse cx="100" cy="166" rx="28" ry="22" fill="' + CR + '"/>' +
         '<ellipse cx="76" cy="186" rx="15" ry="9" fill="' + CR + '"/><ellipse cx="124" cy="186" rx="15" ry="9" fill="' + CR + '"/>' +
@@ -132,7 +132,7 @@
           '<g class="ear-r"><path d="M140 62 L148 20 L108 46 Z" fill="' + OR + '" stroke="' + OR + '" stroke-width="8" stroke-linejoin="round"/><path d="M137 52 L141 33 L121 45 Z" fill="' + PK + '" stroke="' + PK + '" stroke-width="3" stroke-linejoin="round"/></g>' +
           /* 蓬鬆毛髮 */
           '<g fill="' + OR + '"><circle cx="100" cy="94" r="58"/><circle cx="48" cy="108" r="22"/><circle cx="152" cy="108" r="22"/><circle cx="60" cy="130" r="20"/><circle cx="140" cy="130" r="20"/><circle cx="100" cy="138" r="22"/><circle cx="76" cy="46" r="17"/><circle cx="124" cy="46" r="17"/><circle cx="100" cy="40" r="19"/></g>' +
-          '<g fill="' + OR2 + '" opacity=".35"><circle cx="40" cy="116" r="9"/><circle cx="160" cy="116" r="9"/><circle cx="100" cy="150" r="9"/></g>' +
+          '<g fill="' + OR2 + '" opacity=".22"><circle cx="40" cy="116" r="9"/><circle cx="160" cy="116" r="9"/><circle cx="100" cy="150" r="9"/></g>' +
           /* 項圈 */
           '<path d="M72 144 Q100 158 128 144" fill="none" stroke="#E5484D" stroke-width="7" stroke-linecap="round"/><circle cx="100" cy="153" r="5.5" fill="#FFC83D" stroke="#E0A200" stroke-width="1.2"/>' +
           /* 嘴套 */
