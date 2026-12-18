@@ -403,6 +403,7 @@ a:hover {
 }
 
 .col-star { width: 44px; text-align: center; }
+.progress-table thead th { white-space: nowrap; }
 .col-status { width: 56px; }
 .col-id { width: 64px; }
 .col-topic { width: 130px; }

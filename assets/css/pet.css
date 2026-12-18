@@ -1,0 +1,278 @@
+/* ==========================================================================
+   Q 版博美犬陪伴寵物（assets/js/pet.js 搭配使用）
+   所有 class 皆以 pet- 開頭，避免與既有的 companion-* 樣式衝突
+   ========================================================================== */
+.pet-root {
+  position: fixed;
+  right: 18px;
+  bottom: 18px;
+  z-index: 800;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  font-family: inherit;
+}
+
+.pet-body {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 112px;
+  height: 112px;
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 6px 8px rgba(0, 0, 0, 0.35));
+}
+
+.pet-body.is-dragging { cursor: grabbing; }
+.pet-body:focus-visible { outline: 2px solid var(--accent, #58a6ff); outline-offset: 4px; border-radius: 16px; }
+
+.pet-svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.pet-svg * { transform-box: fill-box; }
+
+/* ---------- 雲朵對話框 ---------- */
+.pet-cloud {
+  position: absolute;
+  right: 6px;
+  bottom: 118px;
+  width: max-content;
+  max-width: 250px;
+  min-width: 90px;
+  padding: 11px 16px;
+  border-radius: 26px;
+  background: #f6f8ff;
+  color: #1c2433;
+  font-size: 14px;
+  line-height: 1.55;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  pointer-events: auto;
+  cursor: pointer;
+  isolation: isolate;
+  opacity: 0;
+  transform: translateY(8px) scale(0.92);
+  transform-origin: 85% 100%;
+  transition: opacity 0.22s ease, transform 0.22s cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+
+.pet-cloud[hidden] { display: none; }
+.pet-cloud.is-in { opacity: 1; transform: none; }
+
+/* 雲朵頂部的兩個隆起 */
+.pet-cloud::before,
+.pet-cloud::after {
+  content: "";
+  position: absolute;
+  background: #f6f8ff;
+  border-radius: 50%;
+  z-index: -1;
+}
+.pet-cloud::before { width: 34px; height: 34px; top: -14px; left: 20px; }
+.pet-cloud::after  { width: 44px; height: 44px; top: -19px; left: 52px; }
+
+/* 雲朵邊緣的額外隆起，讓輪廓更像雲 */
+.pet-cloud-bump { position: absolute; background: #f6f8ff; border-radius: 50%; z-index: -1; }
+.pet-cloud-bump.b1 { width: 30px; height: 30px; top: -11px; right: 22px; }
+.pet-cloud-bump.b2 { width: 28px; height: 28px; left: -9px; bottom: 4px; }
+.pet-cloud-bump.b3 { width: 30px; height: 30px; right: -9px; top: 10px; }
+.pet-cloud.is-sassy .pet-cloud-bump { background: #fff6ea; }
+
+/* 通往小狗的兩顆泡泡 */
+.pet-cloud-dot {
+  position: absolute;
+  background: #f6f8ff;
+  border-radius: 50%;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.3);
+}
+.pet-cloud-dot.d1 { width: 13px; height: 13px; right: 30px; bottom: -17px; }
+.pet-cloud-dot.d2 { width: 8px; height: 8px; right: 22px; bottom: -28px; }
+
+.pet-cloud.flip { bottom: auto; top: 118px; transform-origin: 85% 0; }
+.pet-cloud.flip .pet-cloud-dot.d1 { bottom: auto; top: -17px; }
+.pet-cloud.flip .pet-cloud-dot.d2 { bottom: auto; top: -28px; }
+
+.pet-cloud strong { color: #0b5fd0; }
+.pet-cloud.is-sassy { background: #fff6ea; }
+.pet-cloud.is-sassy::before, .pet-cloud.is-sassy::after, .pet-cloud.is-sassy .pet-cloud-dot { background: #fff6ea; }
+
+/* ---------- 小選單（改名字、個性、話量） ---------- */
+.pet-gear {
+  position: absolute;
+  right: -4px;
+  top: -6px;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  font-size: 13px;
+  color: var(--text, #e6edf3);
+  background: var(--bg-elevated, #161b22);
+  border: 1px solid var(--border, #30363d);
+  border-radius: 50%;
+  cursor: pointer;
+  pointer-events: auto;
+  opacity: 0;
+  transition: opacity 0.15s;
+  padding: 0;
+}
+.pet-body:hover .pet-gear,
+.pet-gear:focus-visible,
+.pet-root.menu-open .pet-gear { opacity: 1; }
+
+.pet-menu {
+  position: absolute;
+  right: 0;
+  bottom: 124px;
+  width: 232px;
+  padding: 14px;
+  background: var(--bg-elevated, #161b22);
+  color: var(--text, #e6edf3);
+  border: 1px solid var(--border, #30363d);
+  border-radius: 14px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+  pointer-events: auto;
+  font-size: 13px;
+}
+.pet-menu[hidden] { display: none; }
+.pet-menu h4 { margin: 0 0 10px; font-size: 14px; }
+.pet-menu label { display: block; margin-bottom: 10px; color: var(--text-muted, #8b949e); font-size: 12px; }
+.pet-menu input[type="text"], .pet-menu select {
+  display: block;
+  width: 100%;
+  margin-top: 4px;
+  padding: 6px 8px;
+  color: var(--text, #e6edf3);
+  background: var(--bg-inset, #0a0e14);
+  border: 1px solid var(--border, #30363d);
+  border-radius: 8px;
+  font: inherit;
+}
+.pet-seg { display: flex; gap: 6px; margin-top: 4px; }
+.pet-seg button {
+  flex: 1;
+  padding: 6px 4px;
+  font: inherit;
+  color: var(--text, #e6edf3);
+  background: var(--bg-inset, #0a0e14);
+  border: 1px solid var(--border, #30363d);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pet-seg button.is-on { border-color: var(--accent, #58a6ff); background: var(--accent-soft, rgba(88,166,255,.15)); }
+.pet-menu-actions { display: flex; gap: 8px; margin-top: 4px; }
+.pet-menu-actions button {
+  flex: 1;
+  padding: 7px 4px;
+  font: inherit;
+  color: var(--text, #e6edf3);
+  background: transparent;
+  border: 1px solid var(--border, #30363d);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.pet-menu-actions button:hover { border-color: var(--accent, #58a6ff); }
+
+/* 隱藏後留下的小按鈕 */
+.pet-restore {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 22px;
+  line-height: 1;
+  display: grid;
+  place-items: center;
+  background: var(--bg-elevated, #161b22);
+  border: 1px solid var(--border, #30363d);
+  border-radius: 50%;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+  cursor: pointer;
+  pointer-events: auto;
+  padding: 0;
+}
+.pet-restore[hidden] { display: none; }
+
+/* ---------- 表情狀態：預設只顯示睜眼 + 微笑 ---------- */
+.pet-svg .eyes-happy,
+.pet-svg .eyes-closed,
+.pet-svg .mouth-open,
+.pet-svg .mouth-sad,
+.pet-svg .brows-sad,
+.pet-svg .ex-zzz,
+.pet-svg .ex-sweat,
+.pet-svg .ex-q,
+.pet-svg .ex-heart { display: none; }
+
+.mood-happy .eyes-open, .mood-sleepy .eyes-open { display: none; }
+.mood-happy .eyes-happy { display: block; }
+.mood-happy .mouth-smile, .mood-sad .mouth-smile { display: none; }
+.mood-happy .mouth-open { display: block; }
+.mood-happy .ex-heart { display: block; }
+
+.mood-sleepy .eyes-closed { display: block; }
+.mood-sleepy .ex-zzz { display: block; }
+
+.mood-sad .mouth-sad { display: block; }
+.mood-sad .brows-sad { display: block; }
+
+.mood-alert .ex-sweat { display: block; }
+.mood-think .ex-q { display: block; }
+
+/* ---------- 動畫 ---------- */
+@keyframes pet-bob   { 0%,100% { transform: translateY(0); } 50% { transform: translateY(-2.5px); } }
+@keyframes pet-wag   { 0%,100% { transform: rotate(-10deg); } 50% { transform: rotate(12deg); } }
+@keyframes pet-blink { 0%,93%,100% { transform: scaleY(1); } 96% { transform: scaleY(0.08); } }
+@keyframes pet-jump  { 0%,100% { transform: translateY(0) scale(1,1); } 15% { transform: translateY(0) scale(1.06,0.92); } 40% { transform: translateY(-26px) scale(0.96,1.05); } 65% { transform: translateY(0) scale(1.05,0.94); } 80% { transform: translateY(-9px); } }
+@keyframes pet-shake { 0%,100% { transform: translateX(0); } 20% { transform: translateX(-3px); } 40% { transform: translateX(3px); } 60% { transform: translateX(-2px); } 80% { transform: translateX(2px); } }
+@keyframes pet-sleep { 0%,100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(3px) rotate(1.5deg); } }
+@keyframes pet-zzz   { 0% { opacity: 0; transform: translate(0,6px); } 30% { opacity: 1; } 100% { opacity: 0; transform: translate(8px,-14px); } }
+@keyframes pet-sweat { 0%,100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+@keyframes pet-heart { 0% { opacity: 0; transform: translateY(8px) scale(0.6); } 40% { opacity: 1; } 100% { opacity: 0; transform: translateY(-16px) scale(1.1); } }
+@keyframes pet-tilt  { 0%,100% { transform: rotate(0); } 50% { transform: rotate(-5deg); } }
+
+.pet-svg .bob { animation: pet-bob 3.2s ease-in-out infinite; }
+.pet-svg .tail { transform-origin: 30% 85%; animation: pet-wag 1.6s ease-in-out infinite; }
+.pet-svg .eyes-open { transform-origin: 50% 50%; animation: pet-blink 5s infinite; }
+
+.mood-happy .tail { animation-duration: 0.35s; }
+.mood-happy .jumper { animation: pet-jump 0.9s ease-out 2; }
+.mood-alert .jumper { animation: pet-shake 0.4s linear 3; }
+.mood-alert .tail { animation: none; }
+.mood-sad .tail { animation: none; transform: rotate(-24deg); }
+.mood-sad .bob { animation-duration: 5s; }
+.mood-sad .head { transform-origin: 50% 80%; animation: pet-tilt 4s ease-in-out infinite; }
+.mood-sad .ear-l { transform-origin: 75% 100%; transform: rotate(-18deg); }
+.mood-sad .ear-r { transform-origin: 25% 100%; transform: rotate(18deg); }
+.mood-sleepy .bob { animation: pet-sleep 3.6s ease-in-out infinite; }
+.mood-sleepy .tail { animation: none; }
+.mood-think .head { transform-origin: 50% 80%; transform: rotate(-6deg); }
+.mood-think .pupil { transform: translate(1.5px, -2.5px); }
+
+.pet-svg .ex-zzz text { animation: pet-zzz 2.4s ease-out infinite; }
+.pet-svg .ex-zzz text:nth-child(2) { animation-delay: 0.8s; }
+.pet-svg .ex-zzz text:nth-child(3) { animation-delay: 1.6s; }
+.pet-svg .ex-sweat { animation: pet-sweat 0.8s ease-in-out infinite; }
+.pet-svg .ex-heart { animation: pet-heart 1.4s ease-out infinite; }
+
+@media (max-width: 640px) {
+  .pet-body { width: 84px; height: 84px; }
+  .pet-cloud { bottom: 90px; max-width: min(230px, 66vw); font-size: 13px; }
+  .pet-cloud.flip { top: 90px; }
+  .pet-menu { bottom: 96px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pet-svg *, .pet-cloud { animation: none !important; transition: none !important; }
+}
+
+/* 靠近畫面邊緣時的位置修正 */
+.pet-menu.flip { bottom: auto; top: 124px; }
+.pet-cloud.to-right { right: auto; left: -106px; transform-origin: 15% 100%; }
+.pet-cloud.to-right.flip { transform-origin: 15% 0; }
+.pet-cloud.to-right .pet-cloud-dot.d1 { right: auto; left: 30px; }
+.pet-cloud.to-right .pet-cloud-dot.d2 { right: auto; left: 22px; }
+.pet-menu.to-right { right: auto; left: -112px; }

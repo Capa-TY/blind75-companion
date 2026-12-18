@@ -6,6 +6,7 @@
   <meta name="description" content="Blind 75 陪練系統 - 75 題解題進度總覽、成就徽章與虛擬夥伴引導">
   <title>Blind 75 陪練系統 | 進度總覽</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/pet.css">
 </head>
 <body class="index-page">
 
@@ -99,7 +100,9 @@
   </footer>
 
   <script src="assets/data/questions.js"></script>
+  <script src="assets/js/pet.js"></script>
   <script>
+    const petReact = (ev, ctx) => { try { if (window.Pet) Pet.react(ev, ctx); } catch (_) { /* 寵物是點綴，不影響主功能 */ } };
     const BADGES = [
       { min: 1,  icon: "🌱", name: "初試身手", desc: "解出第一題" },
       { min: 10, icon: "🔥", name: "堅持不懈", desc: "累計解出 10 題" },
@@ -209,6 +212,7 @@
       e.target.checked ? solved.add(id) : solved.delete(id);
       persist();
       renderAll();
+      if (e.target.checked) petReact("check", { n: solved.size });
     });
 
     $("#progress-body").addEventListener("click", (e) => {
@@ -219,6 +223,7 @@
       persistStars();
       $("#star-count").textContent = starred.size;
       renderTable();
+      petReact(starred.has(id) ? "star" : "unstar");
     });
 
     document.querySelector(".filters").addEventListener("click", (e) => {
@@ -272,6 +277,7 @@
       a.click();
       a.remove();
       setTimeout(() => URL.revokeObjectURL(url), 1000);
+      petReact("export_done");
     });
 
     $("#import-btn").addEventListener("click", () => $("#import-file").click());
@@ -306,6 +312,7 @@
         persist();
         persistStars();
         renderAll();
+        petReact("import_done");
         alert("匯入完成！");
       };
       reader.readAsText(file);
@@ -319,6 +326,7 @@
     });
 
     renderAll();
+    petReact("home");
   </script>
 </body>
 </html>

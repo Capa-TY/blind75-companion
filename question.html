@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>題頁 | Blind 75 陪練系統</title>
   <link rel="stylesheet" href="assets/css/style.css">
+  <link rel="stylesheet" href="assets/css/pet.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.css">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/theme/dracula.min.css">
 </head>
@@ -151,7 +152,9 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/codemirror.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/codemirror/5.65.18/mode/python/python.min.js"></script>
   <script src="assets/data/questions.js"></script>
+  <script src="assets/js/pet.js"></script>
   <script>
+    const petReact = (ev, ctx) => { try { if (window.Pet) Pet.react(ev, ctx); } catch (_) { /* 寵物是點綴，不影響主功能 */ } };
     const PROBLEM = (() => {
       const id = Number(new URLSearchParams(location.search).get("id"));
       return BLIND_75.find((q) => q.id === id) || null;
@@ -196,6 +199,7 @@
         set.has(q.id) ? set.delete(q.id) : set.add(q.id);
         localStorage.setItem(STAR_KEY, JSON.stringify([...set]));
         paint();
+        petReact(set.has(q.id) ? "star" : "unstar");
       });
     }
 
@@ -276,6 +280,7 @@
         `hint-card level-${h.level}`
       );
       revealed += 1;
+      petReact("hint", { level: h.level });
       if (revealed >= hints.length) {
         hintBtn.disabled = true;
         hintBtn.textContent = "提示已達上限，去實作吧！";
@@ -297,6 +302,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify([...solved]));
         solveBtn.classList.add("done");
         solveBtn.textContent = "✓ 已完成";
+        petReact("solved", { n: solved.size });
         bubble(`太厲害了！<strong>${escapeHtml(PROBLEM.title)}</strong> 已記進你的進度表 🎉 記得回進度總覽看看徽章解鎖了沒！`);
       }
     });
@@ -320,9 +326,12 @@
     function timerTick() {
       timeLeft -= 1;
       renderTime();
+      if (timeLeft === 300) petReact("timer_warn");
+      else if (timeLeft === 60) petReact("timer_last");
       if (timeLeft === 0) {
         clearInterval(timerId);
         timerId = null;
+        petReact("timer_over");
         bubble("面試時間到！正式面試中現在該收尾了──快速對一下提示、整理思路，別戀戰。");
       }
     }
@@ -335,6 +344,7 @@
     document.getElementById("timer-start").addEventListener("click", () => {
       if (timerId || timeLeft <= 0) return;
       timerId = setInterval(timerTick, 1000);
+      petReact("timer_start");
     });
     document.getElementById("timer-pause").addEventListener("click", timerStop);
     document.getElementById("timer-reset").addEventListener("click", () => {
@@ -708,11 +718,13 @@ def _b77_exec(payload):
       runBtn.textContent = "執行中…";
       const code = getCode();
       let passCount = 0;
+      let errCount = 0;
       for (let i = 0; i < PROBLEM.runner.cases.length; i++) {
         const c = PROBLEM.runner.cases[i];
         const r = await runPyCase(code, PROBLEM.runner, c, 5000);
         const ok = r.ok && r.result === c.expect;
         if (ok) passCount += 1;
+        if (!r.ok) errCount += 1;
         const row = document.createElement("div");
         row.className = "test-row " + (ok ? "pass" : "fail");
         row.textContent = ok
@@ -727,6 +739,7 @@ def _b77_exec(payload):
         ? `🎉 ${passCount} / ${PROBLEM.runner.cases.length} 全數通過！`
         : `${passCount} / ${PROBLEM.runner.cases.length} 通過，對照左測資找邊界情況。`;
       testResults.appendChild(banner);
+      petReact(allOk ? "run_pass" : (errCount > 0 ? "run_error" : "run_fail"), { pass: passCount, total: PROBLEM.runner.cases.length });
       if (allOk) bubble("測資全過！思路整理進錄影室講一遍，再按「我解出來了」大功告成 🎉");
       runBtn.disabled = false;
       runBtn.textContent = "▶ 執行測資";
@@ -965,6 +978,8 @@ def _b77_exec(payload):
         recording = false;
         recordBtn.classList.remove("recording");
         recordBtn.textContent = "● 開始錄影";
+        try { if (window.Pet) Pet.unmute(); } catch (_) { /* ignore */ }
+        petReact("record_stop");
         bubble("錄影結束！回看完之後問自己：我講得讓完全不懂的人也能懂嗎？講不清楚的地方，就是還沒懂的漏洞。");
       };
       mediaRecorder.start();
@@ -972,6 +987,8 @@ def _b77_exec(payload):
       recordBtn.classList.add("recording");
       recordBtn.textContent = "■ 停止錄影";
       downloadBtn.hidden = true;
+      petReact("record_start");
+      try { if (window.Pet) Pet.mute(6 * 3600 * 1000); } catch (_) { /* ignore */ }
       bubble("錄影中…大聲說出你的思路：為什麼選這個資料結構？關鍵突破點在哪？");
     });
 
@@ -979,6 +996,13 @@ def _b77_exec(payload):
     renderProblem();
     initEditor();
     restoreHistory();
+    if (PROBLEM) {
+      const readSet = (k) => { try { return new Set(JSON.parse(localStorage.getItem(k) || "[]")); } catch { return new Set(); } };
+      petReact("enter", {
+        diff: PROBLEM.diff, title: PROBLEM.title,
+        solved: readSet(STORAGE_KEY).has(PROBLEM.id), starred: readSet("blind75_starred").has(PROBLEM.id)
+      });
+    }
 
     if (!hints.length) {
       hintBtn.disabled = true;

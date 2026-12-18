@@ -22,6 +22,8 @@
 ├── AGENTS.md                         # 開發規則與指南
 └── assets/
     ├── css/style.css                 # 全域樣式表
+    ├── css/pet.css                   # 陪伴寵物（Q 版博美犬）樣式
+    ├── js/pet.js                     # 陪伴寵物邏輯＋台詞庫（暖心／毒舌兩種個性）
     └── data/questions.js             # 題庫資料（單一資料來源，75 題目錄＋內容）
 
 ※ templates/question_template.html 已停用，僅保留作歷史參考。
@@ -56,3 +58,11 @@
   OpenRouter key，存 localStorage，未設定僅用靜態提示）、
   Code Sandbox（CodeMirror + Pyodide 於 Web Worker 本地判題＋per-題草稿，首次執行
   會從 CDN 載入約 10MB Python 引擎）、Feynman 錄影室。
+
+## 🐶 陪伴寵物（assets/js/pet.js）
+- 純前端、不需要 API。Q 版博美犬（原創 SVG）固定在右下角，可拖曳、點擊互動，雲朵對話框偶爾跳出。
+- 個性可切換（🌷 暖心／😼 毒舌）、可改名字、話量（多話／普通／安靜）、可隱藏；設定存在 localStorage `blind75_pet`。
+- 各頁面透過 `Pet.react("事件", {參數})` 通知它（不存在時被 try/catch 略過）。事件：home、enter、hint、timer_start/timer_warn/timer_last/timer_over、run_pass/run_fail/run_error、solved/check（含里程碑判斷）、star/unstar、record_start/record_stop、export_done/import_done。
+- 新增台詞：在 `LINES.warm` 與 `LINES.sassy` **兩邊同一個 key** 補上；佔位符僅限 `{name} {n} {s} {title} {pass} {total}`。新增事件還要在 `EVENTS` 表登記優先度（pri）與表情（mood）。
+- 錄影時呼叫 `Pet.mute()`，只有被戳才會回應；結束時 `Pet.unmute()`。
+- 測試：`npm i jsdom` 後執行 `NODE_PATH=<node_modules 上層> node tests/pet.test.js`。
