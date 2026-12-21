@@ -692,6 +692,25 @@ def _b77_exec(payload):
       });
     }
 
+    // 把 Pyodide 的 traceback 整理成使用者看得懂的樣子：去掉引擎內部堆疊，保留「你的程式碼哪一行」與最後的錯誤訊息
+    function friendlyError(err) {
+      const lines = String(err).replace(/\s+$/, "").split("\n");
+      const kept = [];
+      for (let i = 0; i < lines.length; i++) {
+        const ln = lines[i];
+        if (/_pyodide\/_base\.py|^\s*\^+\s*$|^\s+(\.run\(|coroutine = eval)/.test(ln)) continue;
+        if (/File "<exec>", line \d+, in <module>|in _b77_exec/.test(ln)) continue;
+        kept.push(ln);
+      }
+      // 使用者程式碼前面接了 PY_PRELUDE，所以要把行號換算回「你的程式碼」的第幾行
+      const off = PY_PRELUDE.split("\n").length;
+      const out = kept
+        .filter((l) => l.trim() && !/^Traceback/.test(l))
+        .map((l) => l.replace(/File "<exec>", line (\d+)/, (m, n) => `你的程式碼第 ${Math.max(1, +n - off)} 行`))
+        .slice(-4).join("\n");
+      return (out || lines[lines.length - 1] || "未知錯誤").slice(0, 400);
+    }
+
     function caseLabel(c) {
       const text = c.ops
         ? `${c.ops.length - 1} 個操作：` + c.ops.slice(1, 4).map((o, i) => `${o}(${c.args[i + 1].map((a) => JSON.stringify(a)).join(",")})`).join("，") + (c.ops.length > 4 ? "…" : "")
@@ -729,7 +748,7 @@ def _b77_exec(payload):
         row.className = "test-row " + (ok ? "pass" : "fail");
         row.textContent = ok
           ? `✔ 測資 ${i + 1}  輸入 ${caseLabel(c)} → ${r.result}（${r.ms.toFixed(1)}ms）`
-          : `✘ 測資 ${i + 1}  輸入 ${caseLabel(c)}  預期 ${c.expect}  ${r.ok ? `得到 ${r.result}` : "錯誤：" + String(r.error).slice(0, 300)}`;
+          : `✘ 測資 ${i + 1}  輸入 ${caseLabel(c)}  預期 ${c.expect}  ${r.ok ? `得到 ${r.result}` : "錯誤：" + friendlyError(r.error)}`;
         testResults.appendChild(row);
       }
       const allOk = passCount === PROBLEM.runner.cases.length;
