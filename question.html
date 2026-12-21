@@ -139,7 +139,7 @@
       </label>
       <label class="checkbox-row"><input type="checkbox" id="or-show">顯示 API Key</label>
       <label>Model
-        <input type="text" id="or-model" placeholder="baidu/ernie-5.5-flash-preview:free" autocomplete="off">
+        <input type="text" id="or-model" placeholder="openrouter/free" autocomplete="off">
       </label>
       <footer class="modal-actions">
         <button class="ghost-btn" id="or-clear">清除設定</button>
@@ -766,7 +766,7 @@ def _b77_exec(payload):
 
     /* ---------- AI 夥伴：設定 + OpenRouter 對話 ---------- */
     const SETTINGS_KEY = "blind75_ai_settings";
-    const DEFAULT_MODEL = "baidu/ernie-5.5-flash-preview:free";
+    const DEFAULT_MODEL = "openrouter/free";
     const settingsModal = document.getElementById("settings-modal");
     const settingsBtn = document.getElementById("settings-btn");
     const keyInput = document.getElementById("or-key");
@@ -888,7 +888,7 @@ def _b77_exec(payload):
     function modelErrorHint(detail) {
       const d = String(detail);
       if (/embedding/i.test(d)) {
-        return "這是一種 embedding（向量嵌入）模型，不能拿來聊天。請到 ⚙️ 改用支援 chat 的模型，例如 baidu/ernie-5.5-flash-preview:free。";
+        return "這是一種 embedding（向量嵌入）模型，不能拿來聊天。請到 ⚙️ 改用支援 chat 的模型，例如 openrouter/free。";
       }
       if (/not a valid model|model not found|no endpoints? found|is not accessible|does not exist/i.test(d)) {
         return "模型名稱不存在或目前無法使用。到 openrouter.ai/models 確認 id 再輸入。";
